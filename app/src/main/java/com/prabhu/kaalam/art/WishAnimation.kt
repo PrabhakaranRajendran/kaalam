@@ -74,7 +74,7 @@ class WishAnimation(
     private val rect = RectF()
     private val accent = style.theme.accent.toInt()
     private val bg = Paint().apply {
-        shader = LinearGradient(0f, 0f, W.toFloat(), H.toFloat(), style.theme.top.toInt(), style.theme.bottom.toInt(), Shader.TileMode.CLAMP)
+        shader = LinearGradient(0f, 0f, W.toFloat(), H.toFloat(), this@WishAnimation.style.theme.top.toInt(), this@WishAnimation.style.theme.bottom.toInt(), Shader.TileMode.CLAMP)
     }
     private val headline = style.title.ifBlank { WishCard.headline(event) }
     private val countLine = WishCard.countLine(event, next)
