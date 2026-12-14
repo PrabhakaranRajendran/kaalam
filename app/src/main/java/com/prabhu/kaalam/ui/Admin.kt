@@ -99,6 +99,10 @@ fun AdminScreen(nav: Nav, data: AppData, activity: MainActivity) {
                 ThinDivider()
                 NavRow(Icons.Rounded.People, K.TealLight, "People & events", "View, open or delete everyone") { nav.go(Route.ManagePeople) }
                 ThinDivider()
+                NavRow(Icons.Rounded.Palette, K.tint(K.Purple), "Appearance", "${ThemeState.accent.label} · ${ThemeState.mode.label} · characters · star birthday", iconTint = K.PurpleInk) { nav.go(Route.Appearance) }
+                ThinDivider()
+                NavRow(Icons.Rounded.Groups, K.tint(K.Blue), "Groups", data.groups.joinToString(", ").ifBlank { "Family, Friends, Office…" }, iconTint = K.Blue) { nav.go(Route.Groups) }
+                ThinDivider()
                 NavRow(Icons.Rounded.Chat, K.tint(K.Green), "Wish messages", "Your default WhatsApp text for each event type", iconTint = K.Green) { nav.go(Route.WishTemplates) }
                 ThinDivider()
                 NavRow(Icons.Rounded.Star, K.AmberBg, "Custom event types", data.customTypes.take(3).joinToString(", ").ifBlank { "Your own event names" }, iconTint = K.AmberInk) { nav.go(Route.CustomTypes) }
@@ -116,6 +120,8 @@ fun AdminScreen(nav: Nav, data: AppData, activity: MainActivity) {
 
             SectionTitle("Import / Export")
             KCard(padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                NavRow(Icons.Rounded.Restore, K.tint(K.Teal), "Copies on this phone", "Daily copies of your list (last 14 days)") { nav.go(Route.Snapshots) }
+                ThinDivider()
                 NavRow(Icons.Rounded.Contacts, K.PurpleBg, "Import from contacts", "Birthdays & anniversaries saved in your phone", iconTint = K.PurpleInk) { nav.go(Route.ImportContacts) }
                 ThinDivider()
                 NavRow(Icons.Rounded.Download, K.GreenBg, "Export to Excel (CSV)", "Everyone with dates and days left", iconTint = K.Green) {

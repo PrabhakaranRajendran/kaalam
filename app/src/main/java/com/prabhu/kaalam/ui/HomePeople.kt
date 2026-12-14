@@ -3,6 +3,7 @@ package com.prabhu.kaalam.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -74,6 +75,8 @@ fun HomeScreen(nav: Nav, data: AppData) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             GradientHeader(bottomPadding = 76.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    CharacterView(com.prabhu.kaalam.security.Prefs.mascot, com.prabhu.kaalam.art.Motion.WAVE, Modifier.size(54.dp).clickable { nav.go(Route.Characters) })
+                    Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
                         Text(greeting, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
                         Text("Hi, $first 👋", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -99,6 +102,13 @@ fun HomeScreen(nav: Nav, data: AppData) {
             }
 
             Column(Modifier.padding(horizontal = 16.dp).offset(y = (-60).dp)) {
+                val notice by Repo.notice.collectAsState()
+                notice?.let { n ->
+                    KCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), color = K.AmberBg, onClick = { Repo.notice.value = null }) {
+                        Text("ℹ️ $n", fontSize = 13.sp, color = K.AmberInk)
+                        Text("Tap to close", fontSize = 11.sp, color = K.Muted)
+                    }
+                }
                 AgeCard(calcDob, today, now, isMine)
                 if (!isMine && myDob != null) {
                     TextButton(onClick = { calcDob = myDob }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
@@ -242,11 +252,13 @@ fun PeopleScreen(nav: Nav, data: AppData) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("all") }
     var az by rememberSaveable { mutableStateOf(false) }
+    var groupFilter by rememberSaveable { mutableStateOf("") }
     val all = remember(data, today) { Repo.occurrences(data, today) }
     val counts = remember(all) { all.groupingBy { it.event.type }.eachCount() }
 
     val shown = all.filter { o ->
         (filter == "all" || o.event.type.key == filter) &&
+            (groupFilter.isBlank() || o.person.group == groupFilter) &&
             (query.isBlank() || listOf(o.person.name, o.person.relation, Texts.eventLabel(o.event))
                 .any { it.contains(query.trim(), ignoreCase = true) })
     }
@@ -280,11 +292,24 @@ fun PeopleScreen(nav: Nav, data: AppData) {
                     trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
                     shape = RoundedCornerShape(14.dp), colors = kFieldColors(),
                 )
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     KChip("All ${all.size}", filter == "all") { filter = "all" }
                     KChip("🎂 ${counts[EventType.BIRTHDAY] ?: 0}", filter == "birthday", K.Coral) { filter = "birthday" }
                     KChip("💍 ${counts[EventType.ANNIVERSARY] ?: 0}", filter == "anniversary", K.Purple) { filter = "anniversary" }
                     KChip("⭐ ${counts[EventType.CUSTOM] ?: 0}", filter == "custom", K.Amber) { filter = "custom" }
+                    if ((counts[EventType.STAR] ?: 0) > 0) KChip("🌟 ${counts[EventType.STAR] ?: 0}", filter == "star", K.Star) { filter = "star" }
+                }
+                if (data.groups.isNotEmpty()) {
+                    Row(
+                        Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        KChip("All groups", groupFilter.isBlank()) { groupFilter = "" }
+                        data.groups.forEach { g ->
+                            val n = data.people.count { it.group == g }
+                            KChip("$g $n", groupFilter == g) { groupFilter = if (groupFilter == g) "" else g }
+                        }
+                    }
                 }
             }
             if (sections.isEmpty()) {

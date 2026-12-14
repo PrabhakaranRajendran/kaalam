@@ -57,6 +57,12 @@ object Prefs {
     var mascotColor: Int get() = sp.getInt("mascotColor", 0); set(v) = sp.edit().putInt("mascotColor", v).apply()
     var animations: Boolean get() = bool("animations", true); set(v) = setBool("animations", v)
 
+    // ---- Wish (last used choices) ----
+    var wishVideo: Boolean get() = bool("wishVideo", true); set(v) = setBool("wishVideo", v)
+    var wishEffect: String get() = str("wishEffect") ?: "CONFETTI"; set(v) = setStr("wishEffect", v)
+    var wishMotion: String get() = str("wishMotion") ?: "WAVE"; set(v) = setStr("wishMotion", v)
+    var wishSeconds: Int get() = sp.getInt("wishSeconds", 8); set(v) = sp.edit().putInt("wishSeconds", v).apply()
+
     // ---- Star birthday ----
     var starTwiceRule: String get() = str("starTwice") ?: "SECOND"; set(v) = setStr("starTwice", v)
     var placeName: String get() = str("placeName") ?: "Chennai"; set(v) = setStr("placeName", v)

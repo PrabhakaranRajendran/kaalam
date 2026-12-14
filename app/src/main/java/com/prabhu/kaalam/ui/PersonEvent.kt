@@ -89,7 +89,7 @@ fun PersonScreen(nav: Nav, data: AppData, personId: String) {
                 if (person.photo <= 0) Text("Tap to add photo", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(person.name, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                val sub = listOfNotNull(person.relation.ifBlank { null }, person.phone.ifBlank { null }?.let { "📞 $it" }).joinToString(" · ")
+                val sub = listOfNotNull(person.relation.ifBlank { null }, person.group.ifBlank { null }?.let { "👥 $it" }, person.phone.ifBlank { null }?.let { "📞 $it" }).joinToString(" · ")
                 if (sub.isNotBlank()) Text(sub, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
         }
@@ -120,6 +120,13 @@ fun PersonScreen(nav: Nav, data: AppData, personId: String) {
                 }
             }
 
+            val lastWish = data.wishLog.lastOrNull { it.personId == person.id }
+            if (lastWish != null) {
+                Text(
+                    "✅ Last wished from Kaalam on ${lastWish.date.format(Texts.dMMMyyyy)}",
+                    fontSize = 12.sp, color = K.Green, modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+                )
+            }
             SectionTitle("Events (${person.events.size})")
             KCard(padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                 occ.forEachIndexed { i, o ->
@@ -156,12 +163,19 @@ fun PersonScreen(nav: Nav, data: AppData, personId: String) {
                 }
                 SoftButton("+ Add event", Modifier.weight(1f)) { nav.go(Route.EditEvent(person.id, null)) }
             }
+            if (person.events.none { it.type == EventType.STAR }) {
+                Spacer(Modifier.height(10.dp))
+                SoftButton("🌟 Add Tamil star birthday", Modifier.fillMaxWidth()) {
+                    nav.go(Route.EditEvent(person.id, null, EventType.STAR.key))
+                }
+            }
             Spacer(Modifier.height(40.dp))
         }
     }
 
-    if (editing) PersonDetailsDialog(person, onDismiss = { editing = false }) { name, rel, phone, notes ->
+    if (editing) PersonDetailsDialog(person, data.groups, onDismiss = { editing = false }) { name, rel, phone, notes, group ->
         Repo.editPersonDetails(person.id, name, rel, phone, notes)
+        if (group != person.group) Repo.setGroup(person.id, group)
         editing = false
     }
     if (confirmDelete) AlertDialog(
@@ -176,7 +190,8 @@ fun PersonScreen(nav: Nav, data: AppData, personId: String) {
 }
 
 @Composable
-private fun PersonDetailsDialog(p: Person, onDismiss: () -> Unit, onSave: (String, String, String, String) -> Unit) {
+private fun PersonDetailsDialog(p: Person, groups: List<String>, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+    var group by remember { mutableStateOf(p.group) }
     var name by remember { mutableStateOf(p.name) }
     var rel by remember { mutableStateOf(p.relation) }
     var phone by remember { mutableStateOf(p.phone) }
@@ -190,11 +205,13 @@ private fun PersonDetailsDialog(p: Person, onDismiss: () -> Unit, onSave: (Strin
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                 RelationField(rel) { rel = it }
                 OutlinedTextField(phone, { phone = it }, label = { Text("Phone (for WhatsApp wishes)") }, singleLine = true, colors = kFieldColors(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    trailingIcon = { ContactPhoneButton { _, num -> phone = num } })
+                GroupField(group, groups) { group = it }
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, colors = kFieldColors(), minLines = 2)
             }
         },
-        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), rel.trim(), phone.trim(), notes.trim()) }) { Text("Save") } },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), rel.trim(), phone.trim(), notes.trim(), group) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
@@ -218,7 +235,7 @@ fun RelationField(value: String, modifier: Modifier = Modifier, onChange: (Strin
 // ============================ ADD / EDIT EVENT ============================
 
 @Composable
-fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?) {
+fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?, presetType: String? = null) {
     val person = personId?.let { id -> data.people.firstOrNull { it.id == id } }
     val existing = eventId?.let { id -> person?.events?.firstOrNull { it.id == id } }
     val isNewPerson = personId == null
@@ -226,9 +243,17 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
     var name by rememberSaveable { mutableStateOf("") }
     var relation by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable { mutableStateOf(existing?.type?.key ?: EventType.BIRTHDAY.key) }
+    var type by rememberSaveable { mutableStateOf(existing?.type?.key ?: presetType ?: EventType.BIRTHDAY.key) }
     var customName by rememberSaveable { mutableStateOf(existing?.customName ?: "") }
-    var dateText by rememberSaveable { mutableStateOf(existing?.date?.toString() ?: "") }
+    val knownBirthday = person?.events?.firstOrNull { it.type == EventType.BIRTHDAY && it.yearKnown }?.date
+    var dateText by rememberSaveable {
+        mutableStateOf(existing?.date?.toString() ?: (if (presetType == EventType.STAR.key) knownBirthday?.toString() else null) ?: "")
+    }
+    var group by rememberSaveable { mutableStateOf("") }
+    var starIdx by rememberSaveable { mutableIntStateOf(existing?.starIndex ?: -1) }
+    var tMonth by rememberSaveable { mutableIntStateOf(existing?.tamilMonth ?: -1) }
+    var birthTime by rememberSaveable { mutableStateOf(existing?.birthTime ?: "") }
+    var starManual by rememberSaveable { mutableStateOf(existing != null && existing.type == EventType.STAR) }
     var yearKnown by rememberSaveable { mutableStateOf(existing?.yearKnown ?: true) }
     var yearly by rememberSaveable { mutableStateOf(existing?.yearly ?: true) }
     var remind by remember { mutableStateOf(existing?.remindDays?.toSet() ?: setOf(0, 1)) }
@@ -248,23 +273,27 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
         error = when {
             isNewPerson && name.isBlank() -> "Enter a name"
             evType == EventType.CUSTOM && customName.isBlank() -> "Enter the event name"
-            date == null -> "Pick a date"
+            date == null -> if (evType == EventType.STAR) "Pick the date of birth" else "Pick a date"
+            evType == EventType.STAR && (starIdx !in 0..26 || tMonth !in 0..11) -> "Choose the star and Tamil month"
             else -> null
         }
         if (error != null || date == null) return
         val ev = (existing ?: Event(date = date)).copy(
             type = evType,
             customName = if (evType == EventType.CUSTOM) customName.trim() else "",
-            date = if (yearKnown) date else DateMath.onYear(date, 2000),
-            yearKnown = yearKnown,
-            yearly = yearly || !yearKnown,
+            date = if (yearKnown || evType == EventType.STAR) date else DateMath.onYear(date, 2000),
+            yearKnown = yearKnown || evType == EventType.STAR,
+            yearly = yearly || !yearKnown || evType == EventType.STAR,
+            starIndex = if (evType == EventType.STAR) starIdx else -1,
+            tamilMonth = if (evType == EventType.STAR) tMonth else -1,
+            birthTime = if (evType == EventType.STAR) birthTime else "",
             remindDays = remind.sorted(),
             syncCalendar = sync,
             showCount = showCount,
         )
         if (evType == EventType.CUSTOM) Repo.addCustomType(customName)
         if (isNewPerson) {
-            val p = Person(name = name.trim(), relation = relation.trim(), phone = phone.trim(), color = data.people.size % K.avatarColors.size, events = listOf(ev))
+            val p = Person(name = name.trim(), relation = relation.trim(), phone = phone.trim(), group = group, color = data.people.size % K.avatarColors.size, events = listOf(ev))
             Repo.upsertPerson(p)
             newPhoto?.let { savePhoto(ctx, p.id, it) }
             nav.replace(Route.PersonDetail(p.id))
@@ -300,7 +329,10 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
                     phone, { phone = it }, label = { Text("Phone (optional, for WhatsApp wishes)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = kFieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    trailingIcon = { ContactPhoneButton { n, p -> phone = p; if (name.isBlank()) name = n } },
                 )
+                Spacer(Modifier.height(8.dp))
+                GroupField(group, data.groups, Modifier.fillMaxWidth()) { group = it }
             } else if (person != null) {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.Card).padding(10.dp),
@@ -312,18 +344,25 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
             }
 
             FieldLabel("Event type")
-            Row(
+            Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(K.Card).border(1.dp, K.Line, RoundedCornerShape(12.dp)).padding(3.dp),
             ) {
-                EventType.entries.forEach { t ->
-                    val sel = t == evType
-                    Text(
-                        "${t.emoji} ${if (t == EventType.ANNIVERSARY) "Anniv." else t.label}",
-                        textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (sel) Color.White else K.Muted,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (sel) t.color() else Color.Transparent)
-                            .clickable { type = t.key }.padding(vertical = 9.dp),
-                    )
+                EventType.entries.chunked(2).forEach { row ->
+                    Row {
+                        row.forEach { t ->
+                            val sel = t == evType
+                            Text(
+                                "${t.emoji} ${if (t == EventType.STAR) "Star birthday" else t.label}",
+                                textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (sel) Color.White else K.Muted,
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (sel) t.color() else Color.Transparent)
+                                    .clickable {
+                                        type = t.key
+                                        if (t == EventType.STAR && dateText.isBlank()) knownBirthday?.let { dateText = it.toString() }
+                                    }.padding(vertical = 9.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -342,6 +381,14 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
                 }
             }
 
+            if (evType == EventType.STAR) {
+                StarFields(
+                    date = date, onPickDate = { picking = true },
+                    birthTime = birthTime, onTime = { birthTime = it; starManual = false },
+                    star = starIdx, month = tMonth, manual = starManual,
+                    onStar = { s, m, manual -> starIdx = s; tMonth = m; starManual = manual },
+                )
+            } else {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PickerField(
@@ -354,6 +401,7 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
                 }
             }
             ToggleRow("I know the year", if (yearKnown) "Age / year count is shown" else "Only day & month — repeats yearly", yearKnown) { yearKnown = it }
+            }
 
             FieldLabel("Remind me")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -384,7 +432,10 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
         }
     }
 
-    if (picking) KDatePickerDialog(date ?: LocalDate.now(), onDismiss = { picking = false }) { dateText = it.toString() }
+    if (picking) KDatePickerDialog(date ?: LocalDate.now(), onDismiss = { picking = false }) {
+        dateText = it.toString()
+        if (evType == EventType.STAR) starManual = false
+    }
     if (customDays) {
         var t by remember { mutableStateOf("3") }
         AlertDialog(

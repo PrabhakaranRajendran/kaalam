@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,7 +54,7 @@ sealed interface Route {
     data object Calendar : Route
     data object Admin : Route
     data class PersonDetail(val id: String) : Route
-    data class EditEvent(val personId: String?, val eventId: String?) : Route
+    data class EditEvent(val personId: String?, val eventId: String?, val presetType: String? = null) : Route
     data object CalendarSettings : Route
     data object Drive : Route
     data object Security : Route
@@ -64,6 +65,11 @@ sealed interface Route {
     data object ImportContacts : Route
     data class Wish(val personId: String, val eventId: String?) : Route
     data object WishTemplates : Route
+    data object Reports : Route
+    data object Appearance : Route
+    data object Characters : Route
+    data object Groups : Route
+    data object Snapshots : Route
 }
 
 class Nav {
@@ -121,7 +127,7 @@ private fun MainScaffold(activity: MainActivity) {
                     if (Prefs.lockAdmin && !AppState.adminUnlocked) AdminGate(activity) { AppState.adminUnlocked = true }
                     else AdminScreen(nav, data, activity)
                 is Route.PersonDetail -> PersonScreen(nav, data, r.id)
-                is Route.EditEvent -> EditEventScreen(nav, data, r.personId, r.eventId)
+                is Route.EditEvent -> EditEventScreen(nav, data, r.personId, r.eventId, r.presetType)
                 Route.CalendarSettings -> CalendarSettingsScreen(nav, data)
                 Route.Drive -> DriveScreen(nav, data)
                 Route.Security -> SecurityScreen(nav, activity)
@@ -132,6 +138,11 @@ private fun MainScaffold(activity: MainActivity) {
                 Route.ImportContacts -> ImportContactsScreen(nav, data)
                 is Route.Wish -> WishScreen(nav, data, r.personId, r.eventId)
                 Route.WishTemplates -> WishTemplatesScreen(nav, data)
+                Route.Reports -> ReportsScreen(nav, data)
+                Route.Appearance -> AppearanceScreen(nav)
+                Route.Characters -> CharactersScreen(nav)
+                Route.Groups -> GroupsScreen(nav, data)
+                Route.Snapshots -> SnapshotsScreen(nav)
             }
         }
     }
@@ -143,6 +154,7 @@ private fun BottomBar(nav: Nav) {
         Triple(Route.Home, "Home", Icons.Rounded.Home),
         Triple(Route.People, "People", Icons.Rounded.People),
         Triple(Route.Calendar, "Calendar", Icons.Rounded.CalendarMonth),
+        Triple(Route.Reports, "Reports", Icons.Rounded.Insights),
         Triple(Route.Admin, "Admin", Icons.Rounded.AdminPanelSettings),
     )
     NavigationBar(containerColor = K.Card, tonalElevation = 0.dp) {

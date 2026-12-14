@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kaalam</string>
+    <string name="widget_small_info_desc">Next birthday with your animated character</string>
+    <string name="widget_list_info_desc">Coming up: the next birthdays and events</string>
+    <string name="widget_small_label">Kaalam · Next birthday</string>
+    <string name="widget_list_label">Kaalam · Coming up</string>
 </resources>

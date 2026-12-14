@@ -69,7 +69,7 @@ object WishCard {
         }
     }
 
-    fun render(ctx: Context, p: Person, ev: Event, next: LocalDate?, theme: Theme, from: String): Bitmap {
+    fun render(ctx: Context, p: Person, ev: Event, next: LocalDate?, theme: Theme, from: String, title: String = "", character: String = com.prabhu.kaalam.art.Characters.NONE): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val bold: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_bold) ?: Typeface.DEFAULT_BOLD
@@ -128,7 +128,7 @@ object WishCard {
 
         // Texts
         var y = cy + radius + 150f
-        y = drawFit(c, headline(ev), y, bold, 96f, 0xFFFFFFFF.toInt())
+        y = drawFit(c, title.ifBlank { headline(ev) }, y, bold, 96f, 0xFFFFFFFF.toInt())
         y = drawFit(c, p.name.trim(), y + 18f, bold, 74f, accent)
         countLine(ev, next)?.let { y = drawFit(c, it, y + 22f, medium, 48f, 0xEEFFFFFF.toInt()) }
         next?.let {
@@ -141,6 +141,10 @@ object WishCard {
             val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 4f; alpha = 180 }
             c.drawLine(cx - 70f, H - 190f, cx + 70f, H - 190f, line)
             drawFit(c, "With love, ${from.trim()}", H - 120f, medium, 44f, 0xFFFFFFFF.toInt())
+        }
+        // The chosen character waves from the bottom-left corner.
+        runCatching {
+            com.prabhu.kaalam.art.Characters.draw(ctx, c, character, com.prabhu.kaalam.art.Motion.WAVE, 0.45f, 150f, H - 30f, 230f)
         }
         return bmp
     }
@@ -156,6 +160,15 @@ object WishCard {
     }
 
     /** Saves the picture where WhatsApp can read it. */
+    /** A file in the shared wishes folder (older ones are cleared). */
+    fun newShareFile(ctx: Context, ext: String): File {
+        val dir = File(ctx.cacheDir, "wishes").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        return File(dir, "kaalam_wish_${System.currentTimeMillis()}.$ext")
+    }
+
+    fun uriFor(ctx: Context, f: File): Uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+
     fun share(ctx: Context, bmp: Bitmap): Uri {
         val dir = File(ctx.cacheDir, "wishes").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -222,14 +235,14 @@ object Wishes {
      * With a phone number it tries to open that person's chat directly.
      * toOtherApps = show Android's share sheet instead (Telegram, SMS, …).
      */
-    fun intent(ctx: Context, phone: String, message: String, image: Uri?, toOtherApps: Boolean = false): Intent {
+    fun intent(ctx: Context, phone: String, message: String, image: Uri?, toOtherApps: Boolean = false, mime: String = "image/jpeg"): Intent {
         val pkg = if (toOtherApps) null else whatsAppPackage(ctx)
         val num = digits(phone)
         if (image == null && !toOtherApps && num.isNotEmpty()) {
             return Intent(Intent.ACTION_VIEW, Uri.parse(Texts.whatsAppUrl(phone, message)))
         }
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = if (image != null) "image/jpeg" else "text/plain"
+            type = if (image != null) mime else "text/plain"
             putExtra(Intent.EXTRA_TEXT, message)
             if (image != null) {
                 putExtra(Intent.EXTRA_STREAM, image)

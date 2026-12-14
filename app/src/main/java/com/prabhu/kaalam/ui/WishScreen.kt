@@ -8,6 +8,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +34,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prabhu.kaalam.MainActivity
+import com.prabhu.kaalam.art.Characters
+import com.prabhu.kaalam.art.Effect
+import com.prabhu.kaalam.art.MASCOT_COLORS
+import com.prabhu.kaalam.art.Mascot
+import com.prabhu.kaalam.art.Motion
+import com.prabhu.kaalam.art.VideoExporter
+import com.prabhu.kaalam.art.WishAnimation
+import com.prabhu.kaalam.art.WishStyle
+import com.prabhu.kaalam.security.Prefs
 import com.prabhu.kaalam.data.AppData
 import com.prabhu.kaalam.data.DateMath
 import com.prabhu.kaalam.data.EventType
@@ -86,56 +100,138 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
     val templates = Wishes.templates(event.type)
     val saved = data.wishDefaults[event.type.key]
 
+    var video by rememberSaveable { mutableStateOf(Prefs.wishVideo) }
     var themeName by rememberSaveable { mutableStateOf(WishCard.defaultTheme(event.type).name) }
     val theme = WishCard.Theme.valueOf(themeName)
+    var effectName by rememberSaveable { mutableStateOf(Prefs.wishEffect) }
+    val effect = runCatching { Effect.valueOf(effectName) }.getOrDefault(Effect.CONFETTI)
+    var motionName by rememberSaveable { mutableStateOf(Prefs.wishMotion) }
+    val motion = runCatching { Motion.valueOf(motionName) }.getOrDefault(Motion.WAVE)
+    var character by rememberSaveable { mutableStateOf(Prefs.mascot) }
+    var seconds by rememberSaveable { mutableIntStateOf(Prefs.wishSeconds) }
+    var title by rememberSaveable { mutableStateOf("") }
     var attach by rememberSaveable { mutableStateOf(true) }
     var message by rememberSaveable { mutableStateOf(Wishes.fill(saved ?: templates.first().text, person, event, next, from)) }
     var card by remember { mutableStateOf<Bitmap?>(null) }
-    var sending by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     val pickPhoto = rememberPhotoPicker { savePhoto(ctx, person.id, it) }
+    val customs = remember(nav.stack.size) { Characters.list(ctx) }
 
-    LaunchedEffect(themeName, person.photo, person.name, event) {
-        card = withContext(Dispatchers.Default) { WishCard.render(ctx, person, event, next, theme, from) }
+    val style = WishStyle(theme, effect, character, motion, title, seconds)
+    val anim = remember(style, person.photo, person.name, event) { WishAnimation(ctx, person, event, next, style, from) }
+
+    LaunchedEffect(themeName, person.photo, person.name, event, title, character, video) {
+        if (!video) card = withContext(Dispatchers.Default) { WishCard.render(ctx, person, event, next, theme, from, title, character) }
     }
 
     fun send(otherApps: Boolean) {
-        sending = true
+        error = null
+        Prefs.wishVideo = video; Prefs.wishEffect = effectName; Prefs.wishMotion = motionName; Prefs.mascot = character; Prefs.wishSeconds = seconds
         scope.launch {
-            val uri = if (attach) card?.let { withContext(Dispatchers.IO) { WishCard.share(ctx, it) } } else null
-            (ctx as? MainActivity)?.openExternal(Wishes.intent(ctx, person.phone, message, uri, otherApps))
-            sending = false
+            try {
+                var mime = "image/jpeg"
+                val uri: Uri? = when {
+                    !attach -> null
+                    video -> {
+                        progress = 0f
+                        val f = WishCard.newShareFile(ctx, "mp4")
+                        withContext(Dispatchers.Default) {
+                            VideoExporter.export(WishAnimation(ctx, person, event, next, style, from), f) { p -> progress = p }
+                        }
+                        mime = "video/mp4"
+                        WishCard.uriFor(ctx, f)
+                    }
+                    else -> card?.let { withContext(Dispatchers.IO) { WishCard.share(ctx, it) } }
+                }
+                progress = null
+                Repo.logWish(person.id, event.id, if (!attach) "text" else if (video) "video" else "picture")
+                (ctx as? MainActivity)?.openExternal(Wishes.intent(ctx, person.phone, message, uri, otherApps, mime))
+            } catch (e: Exception) {
+                progress = null
+                error = "Couldn't make the video on this phone (${e.message ?: "error"}). Switch to Picture and try again."
+            }
         }
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar("Send wish", onBack = { nav.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            // Card preview
+            // Video or picture
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(K.Card).border(1.dp, K.Line, RoundedCornerShape(12.dp)).padding(3.dp),
+            ) {
+                listOf(true to "🎬 Animated video", false to "🖼️ Picture").forEach { (v, label) ->
+                    Text(
+                        label, textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (video == v) Color.White else K.Muted,
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (video == v) K.Teal else Color.Transparent)
+                            .clickable { video = v }.padding(vertical = 9.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             if (attach) {
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(WishCard.W / WishCard.H.toFloat()).clip(RoundedCornerShape(18.dp)).background(K.TealLight),
+                    Modifier.fillMaxWidth().aspectRatio(WishAnimation.W / WishAnimation.H.toFloat()).clip(RoundedCornerShape(18.dp)).background(K.TealLight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val b = card
-                    if (b != null) Image(b.asImageBitmap(), "Greeting card", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else CircularProgressIndicator()
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    WishCard.Theme.entries.forEach { t ->
-                        KChip(t.label, t.name == themeName, Color(t.top.toInt())) { themeName = t.name }
+                    if (video) AnimatedWishPreview(anim, Modifier.fillMaxSize())
+                    else {
+                        val b = card
+                        if (b != null) Image(b.asImageBitmap(), "Greeting card", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        else CircularProgressIndicator()
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoftButton(if (person.photo > 0) "📷 Change photo" else "📷 Add photo", Modifier.weight(1f)) { pickPhoto() }
-                    if (person.photo > 0) SoftButton("Remove photo", Modifier.weight(1f)) {
-                        PhotoStore.delete(ctx, person.id); Repo.setPhoto(person.id, 0)
+                    progress?.let { p ->
+                        Column(
+                            Modifier.fillMaxSize().background(Color(0x99000000)), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text("Making your video… ${(p * 100).toInt()}%", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            LinearProgressIndicator(progress = { p }, modifier = Modifier.padding(16.dp).fillMaxWidth(0.7f), color = Color.White)
+                        }
                     }
                 }
             }
+
+            SectionTitle("Character")
+            CharacterPicker(character, customs, onPick = { character = it }, onManage = { nav.go(Route.Characters) })
+            val ref = Characters.parse(character)
+            if (ref is Characters.Ref.Builtin) {
+                Spacer(Modifier.height(8.dp))
+                ColorSwatches(ref.body) { col -> character = Characters.builtin(ref.mascot, col, ref.accent) }
+            }
+            if (video) {
+                SectionTitle("Movement")
+                ChipRow(Motion.entries.map { it.name to it.label }, motionName) { motionName = it }
+                SectionTitle("Effect")
+                ChipRow(Effect.entries.map { it.name to "${it.emoji} ${it.label}" }, effectName) { effectName = it }
+            }
+            SectionTitle("Colours")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                WishCard.Theme.entries.forEach { t ->
+                    KChip(t.label, t.name == themeName, Color(t.top.toInt())) { themeName = t.name }
+                }
+            }
+            if (video) {
+                SectionTitle("Length")
+                ChipRow(listOf("6" to "6 sec", "8" to "8 sec", "10" to "10 sec", "12" to "12 sec"), seconds.toString()) { seconds = it.toInt() }
+            }
+            SectionTitle("Card title")
+            OutlinedTextField(
+                title, { title = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(WishCard.headline(event)) }, shape = RoundedCornerShape(12.dp), colors = kFieldColors(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SoftButton(if (person.photo > 0) "📷 Change photo" else "📷 Add photo", Modifier.weight(1f)) { pickPhoto() }
+                if (person.photo > 0) SoftButton("Remove photo", Modifier.weight(1f)) {
+                    PhotoStore.delete(ctx, person.id); Repo.setPhoto(person.id, 0)
+                }
+            }
             KCard(Modifier.fillMaxWidth().padding(top = 12.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                ToggleRow("Attach greeting card picture", "Sent together with your message", attach) { attach = it }
+                ToggleRow(if (video) "Attach the video" else "Attach the picture", "Sent together with your message", attach) { attach = it }
             }
 
             FieldLabel("Message")
@@ -152,7 +248,6 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             TextButton(onClick = {
-                // Save as a template: put the placeholders back so it works for everyone.
                 var t = message.replace(person.name.trim(), "{name}")
                 if (from.isNotBlank()) t = t.replace(from, "{from}")
                 Repo.setWishDefault(event.type, t)
@@ -165,18 +260,105 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                     fontSize = 12.sp, color = K.Muted,
                 )
             }
+            ErrorText(error)
             Spacer(Modifier.height(20.dp))
         }
         Column(Modifier.fillMaxWidth().background(K.Card).navigationBarsPadding().padding(16.dp)) {
             PrimaryButton(
                 if (Wishes.whatsAppPackage(ctx) != null) "💬 Send on WhatsApp" else "Send wish",
-                Modifier.fillMaxWidth(), color = K.WhatsApp, loading = sending, enabled = message.isNotBlank(),
+                Modifier.fillMaxWidth(), color = K.WhatsApp, loading = progress != null, enabled = message.isNotBlank(),
             ) { send(false) }
-            TextButton(onClick = { send(true) }, modifier = Modifier.fillMaxWidth()) { Text("Share to other apps", color = K.Teal) }
+            TextButton(onClick = { send(true) }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("Share to other apps", color = K.Teal) }
         }
     }
 }
 
+/** Plays a [WishAnimation] live. */
+@Composable
+fun AnimatedWishPreview(anim: WishAnimation, modifier: Modifier = Modifier) {
+    var t by remember(anim) { mutableFloatStateOf(0f) }
+    LaunchedEffect(anim) {
+        val start = withFrameNanos { it }
+        while (true) withFrameNanos { now -> t = ((now - start) / 1e9f) % anim.style.seconds }
+    }
+    androidx.compose.foundation.Canvas(modifier) {
+        val tt = t
+        drawIntoCanvas { anim.draw(it.nativeCanvas, tt, size.width.toInt(), size.height.toInt()) }
+    }
+}
+
+@Composable
+fun ChipRow(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        options.forEach { (key, label) -> KChip(label, key == selected) { onPick(key) } }
+    }
+}
+
+@Composable
+fun ColorSwatches(selected: Int, onPick: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        MASCOT_COLORS.forEach { col ->
+            val sel = col == selected
+            Box(
+                Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (col == 0) K.Line else Color(col))
+                    .border(if (sel) 3.dp else 1.dp, if (sel) K.Teal else K.Line, androidx.compose.foundation.shape.CircleShape)
+                    .clickable { onPick(col) },
+                contentAlignment = Alignment.Center,
+            ) { if (col == 0) Text("↺", fontSize = 14.sp, color = K.Muted) }
+        }
+    }
+}
+
+/** Live, animated character. */
+@Composable
+fun CharacterView(ref: String, motion: Motion, modifier: Modifier = Modifier, animate: Boolean = true) {
+    val ctx = LocalContext.current
+    var t by remember { mutableFloatStateOf(0.4f) }
+    if (animate && Prefs.animations) LaunchedEffect(ref, motion) {
+        val start = withFrameNanos { it }
+        while (true) withFrameNanos { now -> t = (now - start) / 1e9f }
+    }
+    androidx.compose.foundation.Canvas(modifier) {
+        val tt = t
+        drawIntoCanvas {
+            Characters.draw(ctx, it.nativeCanvas, ref, motion, tt, size.width / 2, size.height * 0.95f, size.height * 0.86f)
+        }
+    }
+}
+
+@Composable
+fun CharacterPicker(selected: String, customs: List<Characters.Custom>, onPick: (String) -> Unit, onManage: () -> Unit) {
+    val sel = Characters.parse(selected)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        Mascot.entries.forEach { m ->
+            val isSel = sel is Characters.Ref.Builtin && sel.mascot == m
+            val ref = if (isSel) selected else Characters.builtin(m)
+            PickTile(isSel, onClick = { onPick(ref) }) { CharacterView(ref, Motion.WAVE, Modifier.fillMaxSize(), animate = isSel) }
+        }
+        customs.forEach { c ->
+            val ref = "c:${c.id}"
+            val isSel = sel is Characters.Ref.Own && sel.id == c.id
+            PickTile(isSel, onClick = { onPick(ref) }) { CharacterView(ref, Motion.WAVE, Modifier.fillMaxSize(), animate = isSel) }
+        }
+        PickTile(sel is Characters.Ref.Nothing, onClick = { onPick(Characters.NONE) }) {
+            Text("None", fontSize = 12.sp, color = K.Muted)
+        }
+        PickTile(false, onClick = onManage) {
+            Text("＋ My\ncharacters", fontSize = 11.sp, color = K.Teal, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun PickTile(selected: Boolean, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier.size(76.dp).clip(RoundedCornerShape(16.dp)).background(K.Card)
+            .border(if (selected) 2.5.dp else 1.dp, if (selected) K.Teal else K.Line, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick).padding(4.dp),
+        contentAlignment = Alignment.Center, content = content,
+    )
+}
 
 // ============================ DEFAULT MESSAGES (Admin) ============================
 
