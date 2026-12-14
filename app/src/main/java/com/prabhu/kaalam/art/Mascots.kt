@@ -100,7 +100,11 @@ object Mascots {
     // ---------------- primitives ----------------
 
     private fun shade(col: Int, cx: Float, cy: Float, r: Float) {
-        fill.shader = RadialGradient(cx - r * 0.35f, cy - r * 0.45f, max(1f, r * 1.25f), lighter(col, 0.45f), col, Shader.TileMode.CLAMP)
+        fill.color = 0xFF000000.toInt()   // full opacity (the shadow leaves the paint see-through)
+        fill.shader = RadialGradient(
+            cx - r * 0.35f, cy - r * 0.45f, max(1f, r * 1.6f),
+            intArrayOf(lighter(col, 0.45f), col, darker(col, 0.9f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
+        )
     }
 
     private fun oval(c: Canvas, cx: Float, cy: Float, rx: Float, ry: Float, col: Int, outline: Boolean = true, shaded: Boolean = true) {

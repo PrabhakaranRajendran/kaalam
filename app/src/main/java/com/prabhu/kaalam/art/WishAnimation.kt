@@ -106,12 +106,12 @@ class WishAnimation(
 
     private fun rays(c: Canvas, t: Float) {
         p.shader = null; p.color = 0x0FFFFFFF
-        c.save(); c.rotate(t * 8f, W / 2f, 300f)
+        c.save(); c.rotate(t * 8f, W / 2f, 270f)
         for (i in 0 until 12) {
-            path.reset(); path.moveTo(W / 2f, 300f)
+            path.reset(); path.moveTo(W / 2f, 270f)
             val a1 = Math.toRadians(i * 30.0); val a2 = Math.toRadians(i * 30.0 + 12)
-            path.lineTo(W / 2f + 1200 * cos(a1).toFloat(), 300f + 1200 * sin(a1).toFloat())
-            path.lineTo(W / 2f + 1200 * cos(a2).toFloat(), 300f + 1200 * sin(a2).toFloat()); path.close()
+            path.lineTo(W / 2f + 1200 * cos(a1).toFloat(), 270f + 1200 * sin(a1).toFloat())
+            path.lineTo(W / 2f + 1200 * cos(a2).toFloat(), 270f + 1200 * sin(a2).toFloat()); path.close()
             c.drawPath(path, p)
         }
         c.restore()
@@ -121,8 +121,8 @@ class WishAnimation(
         val k = ease(appear(t, 0.15f, 0.75f))
         if (k <= 0f) return
         val pulse = 1f + 0.015f * sin(t * 2 * PI.toFloat() * 0.8f)
-        val r = 165f * k * pulse
-        val cx = W / 2f; val cy = 300f
+        val r = 150f * k * pulse
+        val cx = W / 2f; val cy = 270f
         p.shader = RadialGradient(cx, cy, r * 1.7f, 0x55FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, r * 1.7f, p); p.shader = null
         if (photo != null) {
@@ -160,18 +160,18 @@ class WishAnimation(
     private fun texts(c: Canvas, t: Float) {
         val a1 = appear(t, 0.8f)
         if (a1 > 0) {
-            c.save(); val sc = 0.85f + 0.15f * ease(a1); c.scale(sc, sc, W / 2f, 560f)
-            line(c, headline, 560f, bold, 66f, 0xFFFFFFFF.toInt(), a1); c.restore()
+            c.save(); val sc = 0.85f + 0.15f * ease(a1); c.scale(sc, sc, W / 2f, 520f)
+            line(c, headline, 520f, bold, 62f, 0xFFFFFFFF.toInt(), a1); c.restore()
         }
-        line(c, person.name.trim(), 632f, bold, 52f, accent, appear(t, 1.3f))
-        countLine?.let { line(c, it, 688f, medium, 34f, 0xEEFFFFFF.toInt(), appear(t, 1.8f)) }
-        dateLine?.let { line(c, it, 730f, regular, 25f, 0xB3FFFFFF.toInt(), appear(t, 2.2f)) }
-        if (from.isNotBlank()) line(c, "With love, ${from.trim()}", 846f, medium, 30f, 0xFFFFFFFF.toInt(), appear(t, 3.0f))
+        line(c, person.name.trim(), 588f, bold, 50f, accent, appear(t, 1.3f))
+        countLine?.let { line(c, it, 638f, medium, 32f, 0xEEFFFFFF.toInt(), appear(t, 1.8f)) }
+        dateLine?.let { line(c, it, 676f, regular, 24f, 0xB3FFFFFF.toInt(), appear(t, 2.2f)) }
+        if (from.isNotBlank()) line(c, "With love, ${from.trim()}", 726f, medium, 28f, 0xFFFFFFFF.toInt(), appear(t, 3.0f))
     }
 
     private fun character(c: Canvas, t: Float) {
         if (Characters.parse(style.character) is Characters.Ref.Nothing) return
-        val size = 170f; val base = 884f
+        val size = 150f; val base = 888f
         val enterEnd = 2.0f
         if (t < enterEnd) {
             // walks in from the left
@@ -183,12 +183,12 @@ class WishAnimation(
             Motion.WALK, Motion.RUN -> {
                 // back and forth along the bottom
                 val speed = if (style.motion == Motion.RUN) 260f else 140f
-                val span = W - 220f
+                val span = W - 200f
                 val d = (t - enterEnd) * speed
                 val leg = (d / span).toInt()
                 val off = d % span
                 val goingRight = leg % 2 == 0
-                val x = if (goingRight) 110f + off else 110f + span - off
+                val x = if (goingRight) 100f + off else 100f + span - off
                 Characters.draw(ctx, c, style.character, style.motion, t, x, base, size, flip = !goingRight)
             }
             else -> Characters.draw(ctx, c, style.character, style.motion, t, 110f, base, size)

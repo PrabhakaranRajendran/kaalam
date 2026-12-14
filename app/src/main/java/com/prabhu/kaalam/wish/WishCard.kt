@@ -127,20 +127,20 @@ object WishCard {
         c.drawText(ev.type.emoji, bx, by - (emo.descent() + emo.ascent()) / 2, emo)
 
         // Texts
-        var y = cy + radius + 150f
+        var y = cy + radius + 70f
         y = drawFit(c, title.ifBlank { headline(ev) }, y, bold, 96f, 0xFFFFFFFF.toInt())
-        y = drawFit(c, p.name.trim(), y + 18f, bold, 74f, accent)
-        countLine(ev, next)?.let { y = drawFit(c, it, y + 22f, medium, 48f, 0xEEFFFFFF.toInt()) }
+        y = drawFit(c, p.name.trim(), y + 10f, bold, 74f, accent)
+        countLine(ev, next)?.let { y = drawFit(c, it, y + 14f, medium, 48f, 0xEEFFFFFF.toInt()) }
         next?.let {
             val f = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
-            y = drawFit(c, it.format(f), y + 14f, regular, 36f, 0xB3FFFFFF.toInt())
+            y = drawFit(c, it.format(f), y + 8f, regular, 36f, 0xB3FFFFFF.toInt())
         }
 
         // Footer
         if (from.isNotBlank()) {
             val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 4f; alpha = 180 }
             c.drawLine(cx - 70f, H - 190f, cx + 70f, H - 190f, line)
-            drawFit(c, "With love, ${from.trim()}", H - 120f, medium, 44f, 0xFFFFFFFF.toInt())
+            drawFit(c, "With love, ${from.trim()}", H - 165f, medium, 44f, 0xFFFFFFFF.toInt())
         }
         // The chosen character waves from the bottom-left corner.
         runCatching {
@@ -149,14 +149,14 @@ object WishCard {
         return bmp
     }
 
-    /** Draws centred text, shrinking it to fit the width. Returns the baseline used. */
-    private fun drawFit(c: Canvas, text: String, baseline: Float, tf: Typeface, size: Float, color: Int): Float {
+    /** Draws centred text whose top is at [top], shrinking it to fit the width. Returns the bottom. */
+    private fun drawFit(c: Canvas, text: String, top: Float, tf: Typeface, size: Float, color: Int): Float {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; typeface = tf; textSize = size; textAlign = Paint.Align.CENTER }
         val maxW = W - 120f
         while (p.measureText(text) > maxW && p.textSize > 30f) p.textSize -= 2f
-        val b = baseline + p.textSize * 0.2f
+        val b = top + p.textSize * 0.92f
         c.drawText(text, W / 2f, b, p)
-        return b + p.textSize * 0.35f
+        return b + p.textSize * 0.32f
     }
 
     /** Saves the picture where WhatsApp can read it. */
