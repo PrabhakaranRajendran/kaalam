@@ -68,7 +68,28 @@ jobs:
         run: |
           set -o pipefail
           # Tests first: if old data would not load, or star birthdays are wrong, nothing is published.
-          gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle testReleaseUnitTest --tests 'com.prabhu.kaalam.StoreTest' --tests 'com.prabhu.kaalam.TamilCalendarTest' assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Render preview pictures
+        if: env.RELEASE != 'true'
+        continue-on-error: true
+        run: gradle testReleaseUnitTest --tests 'com.prabhu.kaalam.PreviewTest' --no-daemon 2>&1 | tail -40
+
+      - name: Publish preview pictures
+        if: env.RELEASE != 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d app/build/previews ]; then
+            rm -rf "$RUNNER_TEMP/pv" && mkdir -p "$RUNNER_TEMP/pv"
+            cp app/build/previews/*.png "$RUNNER_TEMP/pv/"
+            cd "$RUNNER_TEMP/pv"
+            git init -q -b ci-previews
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com add .
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Previews ${GITHUB_SHA::7}"
+            git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-previews
+          fi
 
       - name: Show build errors
         if: failure()

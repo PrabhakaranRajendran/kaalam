@@ -71,6 +71,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 
     lint {
@@ -112,4 +113,6 @@ dependencies {
     // Home-screen widget size + the Reports PDF use only Android itself; tests run on the build machine:
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // Draws the characters, wishes and reports to pictures during the build (checked by eye).
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -72,9 +72,9 @@ object WishCard {
     fun render(ctx: Context, p: Person, ev: Event, next: LocalDate?, theme: Theme, from: String, title: String = "", character: String = com.prabhu.kaalam.art.Characters.NONE): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val bold: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_bold) ?: Typeface.DEFAULT_BOLD
-        val medium: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_medium) ?: Typeface.DEFAULT
-        val regular: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_regular) ?: Typeface.DEFAULT
+        val bold: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+        val medium: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_medium) }.getOrNull() ?: Typeface.DEFAULT
+        val regular: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_regular) }.getOrNull() ?: Typeface.DEFAULT
         val accent = theme.accent.toInt()
 
         // Background

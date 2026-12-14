@@ -64,9 +64,9 @@ class WishAnimation(
 ) {
     companion object { const val W = 720; const val H = 896 }
 
-    private val bold: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_bold) ?: Typeface.DEFAULT_BOLD
-    private val medium: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_medium) ?: Typeface.DEFAULT
-    private val regular: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_regular) ?: Typeface.DEFAULT
+    private val bold: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    private val medium: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_medium) }.getOrNull() ?: Typeface.DEFAULT
+    private val regular: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_regular) }.getOrNull() ?: Typeface.DEFAULT
     private val photo: Bitmap? = PhotoStore.bitmap(ctx, person)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }

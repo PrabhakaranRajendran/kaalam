@@ -109,9 +109,9 @@ class ReportRenderer(ctx: Context, private val r: ReportData, private val primar
         private const val ROWS_PER_PAGE = 30
     }
 
-    private val bold: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_bold) ?: Typeface.DEFAULT_BOLD
-    private val medium: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_medium) ?: Typeface.DEFAULT
-    private val regular: Typeface = ResourcesCompat.getFont(ctx, R.font.poppins_regular) ?: Typeface.DEFAULT
+    private val bold: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    private val medium: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_medium) }.getOrNull() ?: Typeface.DEFAULT
+    private val regular: Typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.poppins_regular) }.getOrNull() ?: Typeface.DEFAULT
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val t = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
