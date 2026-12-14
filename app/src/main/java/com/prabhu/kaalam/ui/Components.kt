@@ -40,13 +40,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-val HeaderBrush = Brush.linearGradient(listOf(K.TealMid, K.TealDark))
 
 @Composable
 fun KCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(14.dp),
-    color: Color = Color.White,
+    color: Color = K.Card,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -111,7 +110,7 @@ fun ToggleRow(title: String, subtitle: String? = null, checked: Boolean, enabled
         }
         Switch(
             checked = checked, onCheckedChange = onChange, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = K.Teal, uncheckedTrackColor = Color(0xFFCBD7D9), uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent),
+            colors = SwitchDefaults.colors(checkedTrackColor = K.Teal, uncheckedTrackColor = K.Line, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent),
         )
     }
 }
@@ -151,7 +150,7 @@ fun ValueRow(title: String, subtitle: String? = null, value: String, valueColor:
 fun SquareIconButton(icon: ImageVector, light: Boolean = false, contentDescription: String? = null, onClick: () -> Unit) {
     Box(
         Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (light) Color.White.copy(alpha = 0.16f) else Color.White)
+            .background(if (light) Color.White.copy(alpha = 0.16f) else K.Card)
             .then(if (light) Modifier else Modifier.border(1.dp, K.Line, RoundedCornerShape(12.dp)))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -224,7 +223,7 @@ fun KChip(text: String, selected: Boolean, color: Color = K.Teal, onClick: () ->
         color = if (selected) Color.White else K.Muted,
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) color else Color.White)
+            .background(if (selected) color else K.Card)
             .border(1.dp, if (selected) color else K.Line, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -237,7 +236,7 @@ fun FieldLabel(text: String) = Text(text, fontSize = 12.sp, color = K.Muted, fon
 @Composable
 fun kFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = K.Teal, unfocusedBorderColor = K.Line,
-    focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+    focusedContainerColor = K.Card, unfocusedContainerColor = K.Card,
     focusedLabelColor = K.Teal,
 )
 
@@ -245,7 +244,7 @@ fun kFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun PickerField(label: String, value: String, modifier: Modifier = Modifier, borderColor: Color = K.Line, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Color.White)
+        modifier.clip(RoundedCornerShape(12.dp)).background(K.Card)
             .border(1.dp, borderColor, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
     ) {
@@ -287,7 +286,7 @@ fun PinDots(filled: Int, total: Int = 6, error: Boolean = false) {
             Box(
                 Modifier.size(15.dp).clip(CircleShape)
                     .background(if (on) (if (error) K.Red else K.Teal) else Color.Transparent)
-                    .border(2.dp, if (on) Color.Transparent else Color(0xFFC8D6D8), CircleShape),
+                    .border(2.dp, if (on) Color.Transparent else K.Faint, CircleShape),
             )
         }
     }
@@ -330,7 +329,7 @@ fun AppLogo(size: Dp, background: Boolean = true, modifier: Modifier = Modifier)
         val s = this.size.minDimension
         if (background) {
             drawRoundRect(
-                brush = Brush.linearGradient(listOf(Color(0xFF17929D), K.TealDark)),
+                brush = Brush.linearGradient(listOf(K.GradTop, K.GradBottom)),
                 cornerRadius = CornerRadius(s * 0.29f, s * 0.29f),
             )
         }
@@ -346,7 +345,7 @@ fun AppLogo(size: Dp, background: Boolean = true, modifier: Modifier = Modifier)
         val cw = s * 0.24f; val ch = s * 0.15f
         val top = c.y - s * 0.0f
         drawRoundRect(Color.White, topLeft = Offset(c.x - cw / 2, top), size = Size(cw, ch), cornerRadius = CornerRadius(s * 0.035f))
-        drawRect(K.TealMid, topLeft = Offset(c.x - cw / 2, top + ch * 0.32f), size = Size(cw, ch * 0.18f))
+        drawRect(K.GradTop, topLeft = Offset(c.x - cw / 2, top + ch * 0.32f), size = Size(cw, ch * 0.18f))
         // candle
         drawRect(Color.White, topLeft = Offset(c.x - s * 0.014f, top - s * 0.1f), size = Size(s * 0.028f, s * 0.1f))
         // flame

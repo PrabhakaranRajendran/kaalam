@@ -50,6 +50,17 @@ object Prefs {
     var calendarReminders: Boolean get() = bool("calReminders", false); set(v) = setBool("calReminders", v)
     var lastCalendarSync: Long get() = sp.getLong("lastCalSync", 0); set(v) = sp.edit().putLong("lastCalSync", v).apply()
 
+    // ---- Appearance ----
+    var themeAccent: String get() = str("themeAccent") ?: "TEAL"; set(v) = setStr("themeAccent", v)
+    var themeMode: String get() = str("themeMode") ?: "SYSTEM"; set(v) = setStr("themeMode", v)
+    var mascot: String get() = str("mascot") ?: "CUPCAKE"; set(v) = setStr("mascot", v)
+    var mascotColor: Int get() = sp.getInt("mascotColor", 0); set(v) = sp.edit().putInt("mascotColor", v).apply()
+    var animations: Boolean get() = bool("animations", true); set(v) = setBool("animations", v)
+
+    // ---- Star birthday ----
+    var starTwiceRule: String get() = str("starTwice") ?: "SECOND"; set(v) = setStr("starTwice", v)
+    var placeName: String get() = str("placeName") ?: "Chennai"; set(v) = setStr("placeName", v)
+
     // ---- App updates ----
     var lastUpdateCheck: Long get() = sp.getLong("lastUpdateCheck", 0); set(v) = sp.edit().putLong("lastUpdateCheck", v).apply()
     var autoUpdateCheck: Boolean get() = bool("autoUpdate", true); set(v) = setBool("autoUpdate", v)

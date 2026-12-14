@@ -23,10 +23,21 @@ object Texts {
         else -> ev.type.label
     }
 
-    fun dateText(ev: Event): String =
-        if (ev.yearKnown) ev.date.format(dMMMyyyy) else ev.date.format(dMMM)
+    fun dateText(ev: Event): String = when {
+        ev.type == EventType.STAR -> "${starShort(ev)} · born ${ev.date.format(dMMMyyyy)}"
+        ev.yearKnown -> ev.date.format(dMMMyyyy)
+        else -> ev.date.format(dMMM)
+    }
 
-    fun repeatText(ev: Event): String = if (ev.yearly) "repeats yearly" else "one-time"
+    /** "Thiruvathirai · Margazhi" */
+    fun starShort(ev: Event): String =
+        "${TamilCalendar.starsEn.getOrElse(ev.starIndex) { "?" }} · ${TamilCalendar.monthsEn.getOrElse(ev.tamilMonth) { "?" }}"
+
+    fun repeatText(ev: Event): String = when {
+        ev.type == EventType.STAR -> "every year by the Tamil calendar"
+        ev.yearly -> "repeats yearly"
+        else -> "one-time"
+    }
 
     /** e.g. "turns 64", "8th anniversary", "2nd" — or null when not shown. */
     fun countText(o: Occurrence): String? {
@@ -36,6 +47,7 @@ object Texts {
             EventType.BIRTHDAY -> "turns $c"
             EventType.ANNIVERSARY -> "${DateMath.ordinal(c)} anniversary"
             EventType.CUSTOM -> DateMath.ordinal(c)
+            EventType.STAR -> "${DateMath.ordinal(c)} star birthday"
         }
     }
 
@@ -94,6 +106,7 @@ object Texts {
             EventType.CUSTOM ->
                 if (p.name.isBlank() || p.name.equals(ev.customName, ignoreCase = true)) eventLabel(ev)
                 else "${eventLabel(ev)} – ${p.name}"
+            EventType.STAR -> "${possessive(p.name)} Star Birthday (${TamilCalendar.starsEn.getOrElse(ev.starIndex) { "" }})"
         }
         return (if (emoji) ev.type.emoji + " " else "") + base + (if (tag) " · Kaalam" else "")
     }
@@ -104,6 +117,8 @@ object Texts {
             EventType.ANNIVERSARY -> "Anniversary of ${p.name}" + if (ev.yearKnown) " · since ${ev.date.format(dMMMyyyy)}" else ""
             EventType.CUSTOM -> eventLabel(ev) + (if (p.name.isNotBlank()) " · ${p.name}" else "") +
                 if (ev.yearKnown) " · ${ev.date.format(dMMMyyyy)}" else ""
+            EventType.STAR -> "Star birthday (நட்சத்திர பிறந்தநாள்) of ${p.name}\n" +
+                "Star: ${TamilCalendar.starName(ev.starIndex)} · Month: ${TamilCalendar.monthName(ev.tamilMonth)}"
         }
         val lines = mutableListOf(first)
         if (p.relation.isNotBlank()) lines += "Relation: ${p.relation}"
@@ -121,7 +136,7 @@ object Texts {
             1 -> "tomorrow"
             else -> "in $daysBefore days"
         }
-        val count = if (ev.yearKnown && ev.yearly && ev.showCount) (next.year - ev.date.year).takeIf { it > 0 } else null
+        val count = if (ev.yearKnown && (ev.yearly || ev.type == EventType.STAR) && ev.showCount) (next.year - ev.date.year).takeIf { it > 0 } else null
         return when (ev.type) {
             EventType.BIRTHDAY ->
                 if (count != null) "🎂 ${p.name} turns $count $whenText!" else "🎂 ${possessive(p.name)} birthday is $whenText!"
@@ -130,6 +145,7 @@ object Texts {
                 else "💍 ${possessive(p.name)} anniversary is $whenText!"
             EventType.CUSTOM ->
                 "⭐ ${eventLabel(ev)}" + (if (p.name.isNotBlank() && !p.name.equals(ev.customName, true)) " – ${p.name}" else "") + " is $whenText"
+            EventType.STAR -> "🌟 ${possessive(p.name)} star birthday (${TamilCalendar.starsEn.getOrElse(ev.starIndex) { "" }}) is $whenText"
         }
     }
 
@@ -139,6 +155,7 @@ object Texts {
             EventType.BIRTHDAY -> "Happy Birthday $first! 🎂🎉 Wishing you a wonderful year ahead filled with health and happiness."
             EventType.ANNIVERSARY -> "Happy Anniversary $first! 💍✨ Wishing you many more years of love and togetherness."
             EventType.CUSTOM -> "Happy ${eventLabel(ev)}, $first! ⭐ Best wishes from me."
+            EventType.STAR -> "இனிய பிறந்தநாள் நல்வாழ்த்துகள் $first! 🌟"
         }
     }
 

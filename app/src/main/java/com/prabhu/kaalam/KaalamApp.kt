@@ -19,8 +19,7 @@ import com.prabhu.kaalam.ui.KaalamTheme
 class KaalamApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        Prefs.init(this)
-        Repo.init(this)
+        Boot.init(this)
         Reminders.createChannel(this)
         Reminders.schedule(this)
     }
@@ -47,8 +46,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Prefs.init(this)
-        Repo.init(this)
+        Boot.init(this)
+        com.prabhu.kaalam.ui.ThemeState.load()
         handleWish(intent)
         enableEdgeToEdge()
         applySecureFlags()

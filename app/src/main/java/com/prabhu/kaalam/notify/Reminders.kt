@@ -125,9 +125,16 @@ object Reminders {
 class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        Prefs.init(ctx)
-        Repo.init(ctx)
+        com.prabhu.kaalam.Boot.init(ctx)
         runCatching { Reminders.checkAndNotify(ctx) }
+        runCatching { com.prabhu.kaalam.widget.Widgets.refreshAll(ctx) }
+        val today = LocalDate.now().toString()
+        val starsOutdated = Repo.data.value.people.any { p ->
+            p.events.any { it.type == com.prabhu.kaalam.data.EventType.STAR && it.syncCalendar && (it.calendarDate ?: "") < today }
+        }
+        if (starsOutdated && GoogleAuth.isConnected(ctx)) {
+            runCatching { com.prabhu.kaalam.google.CalendarSync.syncAll(ctx) }
+        }
         // Daily Drive copy, even on days the app isn't opened.
         if (Vault.hasPin() && Prefs.autoSave && Prefs.dailyBackup &&
             Prefs.lastDailyBackup != LocalDate.now().toString() && GoogleAuth.isConnected(ctx)

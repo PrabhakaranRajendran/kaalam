@@ -6,7 +6,7 @@ import java.time.LocalDate
 
 /** Converts AppData to and from JSON (the same text that is encrypted into Google Drive). */
 object Store {
-    const val FORMAT = 1
+    const val FORMAT = 2
 
     fun toJson(d: AppData): String {
         val o = JSONObject()
@@ -19,6 +19,10 @@ object Store {
         o.put("customTypes", JSONArray(d.customTypes))
         o.put("pendingCalendarDeletes", JSONArray(d.pendingCalendarDeletes))
         o.put("wishDefaults", JSONObject().apply { d.wishDefaults.forEach { (k, v) -> put(k, v) } })
+        o.put("groups", JSONArray(d.groups))
+        o.put("wishLog", JSONArray().apply {
+            d.wishLog.forEach { w -> put(JSONObject().put("p", w.personId).put("e", w.eventId).put("d", w.date.toString()).put("k", w.kind)) }
+        })
         o.put("people", JSONArray().apply { d.people.forEach { put(person(it)) } })
         return o.toString()
     }
@@ -31,6 +35,7 @@ object Store {
         put("color", p.color)
         put("notes", p.notes)
         put("photo", p.photo)
+        put("group", p.group)
         put("events", JSONArray().apply { p.events.forEach { put(event(it)) } })
     }
 
@@ -46,6 +51,10 @@ object Store {
         put("showCount", e.showCount)
         put("calendarEventId", e.calendarEventId ?: "")
         put("calendarSynced", e.calendarSynced)
+        put("starIndex", e.starIndex)
+        put("tamilMonth", e.tamilMonth)
+        put("birthTime", e.birthTime)
+        put("calendarDate", e.calendarDate ?: "")
     }
 
     fun fromJson(text: String): AppData {
@@ -54,10 +63,15 @@ object Store {
         val dob = prof?.optString("dob").orEmpty().takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
         return AppData(
             profile = Profile(prof?.optString("name").orEmpty(), dob),
-            people = o.optJSONArray("people").objects().map { readPerson(it) },
-            customTypes = o.optJSONArray("customTypes").strings(),
+            // One damaged entry must never lose everyone else: skip only that one.
+            people = o.optJSONArray("people").objects().mapNotNull { runCatching { readPerson(it) }.getOrNull() },
+            customTypes = if (o.has("customTypes")) o.optJSONArray("customTypes").strings() else AppData().customTypes,
             pendingCalendarDeletes = o.optJSONArray("pendingCalendarDeletes").strings(),
             wishDefaults = o.optJSONObject("wishDefaults")?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
+            groups = if (o.has("groups")) o.optJSONArray("groups").strings() else DEFAULT_GROUPS,
+            wishLog = o.optJSONArray("wishLog").objects().mapNotNull { w ->
+                runCatching { WishLogEntry(w.getString("p"), w.getString("e"), LocalDate.parse(w.getString("d")), w.optString("k")) }.getOrNull()
+            },
             updatedAt = o.optLong("updatedAt", 0),
         )
     }
@@ -70,6 +84,7 @@ object Store {
         color = o.optInt("color", 0),
         notes = o.optString("notes"),
         photo = o.optLong("photo", 0),
+        group = o.optString("group"),
         events = o.optJSONArray("events").objects().mapNotNull { readEvent(it) },
     )
 
@@ -88,6 +103,10 @@ object Store {
             showCount = o.optBoolean("showCount", true),
             calendarEventId = o.optString("calendarEventId").ifBlank { null },
             calendarSynced = o.optBoolean("calendarSynced", false),
+            starIndex = o.optInt("starIndex", -1),
+            tamilMonth = o.optInt("tamilMonth", -1),
+            birthTime = o.optString("birthTime"),
+            calendarDate = o.optString("calendarDate").ifBlank { null },
         )
     }
 

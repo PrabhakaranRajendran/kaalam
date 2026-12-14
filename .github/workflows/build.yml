@@ -67,13 +67,14 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          # Tests first: if old data would not load, or star birthdays are wrong, nothing is published.
+          gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Show build errors
         if: failure()
         run: |
           if [ -f build.log ]; then
-            msg=$(grep -E "^e: |error:|What went wrong|Could not|Unresolved|> " build.log | head -60 \
+            msg=$(grep -E "^e: |error:|What went wrong|Could not|Unresolved|FAILED|expected:|> " build.log | head -80 \
               | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Build failed::${msg}"
           fi

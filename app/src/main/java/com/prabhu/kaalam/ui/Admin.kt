@@ -95,15 +95,15 @@ fun AdminScreen(nav: Nav, data: AppData, activity: MainActivity) {
 
             SectionTitle("Manage")
             KCard(padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                NavRow(Icons.Rounded.Person, Color(0xFFFFF4D6), "My profile", "${data.profile.name.ifBlank { "Your name" }} · ${data.profile.dob?.format(Texts.dMMMyyyy) ?: "date of birth"}") { nav.go(Route.Profile) }
+                NavRow(Icons.Rounded.Person, K.tint(K.Gold), "My profile", "${data.profile.name.ifBlank { "Your name" }} · ${data.profile.dob?.format(Texts.dMMMyyyy) ?: "date of birth"}") { nav.go(Route.Profile) }
                 ThinDivider()
                 NavRow(Icons.Rounded.People, K.TealLight, "People & events", "View, open or delete everyone") { nav.go(Route.ManagePeople) }
                 ThinDivider()
-                NavRow(Icons.Rounded.Chat, Color(0xFFDDF7E7), "Wish messages", "Your default WhatsApp text for each event type", iconTint = K.Green) { nav.go(Route.WishTemplates) }
+                NavRow(Icons.Rounded.Chat, K.tint(K.Green), "Wish messages", "Your default WhatsApp text for each event type", iconTint = K.Green) { nav.go(Route.WishTemplates) }
                 ThinDivider()
                 NavRow(Icons.Rounded.Star, K.AmberBg, "Custom event types", data.customTypes.take(3).joinToString(", ").ifBlank { "Your own event names" }, iconTint = K.AmberInk) { nav.go(Route.CustomTypes) }
                 ThinDivider()
-                NavRow(Icons.Rounded.Cloud, Color(0xFFE8F0FE), "Google Drive data", if (connected) "Backed up ${timeAgo(Prefs.lastBackupAt)}" else "Not connected", iconTint = K.Blue) { nav.go(Route.Drive) }
+                NavRow(Icons.Rounded.Cloud, K.tint(K.Blue), "Google Drive data", if (connected) "Backed up ${timeAgo(Prefs.lastBackupAt)}" else "Not connected", iconTint = K.Blue) { nav.go(Route.Drive) }
                 ThinDivider()
                 NavRow(Icons.Rounded.CalendarMonth, K.TealLight, "Calendar sync", if (connected) "Kaalam calendar · ${if (Prefs.autoSyncCalendar) "auto" else "manual"}" else "Not connected") { nav.go(Route.CalendarSettings) }
                 ThinDivider()
@@ -215,7 +215,7 @@ fun SecurityScreen(nav: Nav, activity: MainActivity) {
                 if (email != null) {
                     ValueRow("Signed in with Google", email, "Sign out", K.Red) { GoogleAuth.signOut(ctx) { email = null } }
                 } else {
-                    NavRow(Icons.Rounded.Cloud, Color(0xFFE8F0FE), "Google account", "Not connected — needed to reset a forgotten password", iconTint = K.Blue) { nav.go(Route.Drive) }
+                    NavRow(Icons.Rounded.Cloud, K.tint(K.Blue), "Google account", "Not connected — needed to reset a forgotten password", iconTint = K.Blue) { nav.go(Route.Drive) }
                 }
             }
             Spacer(Modifier.height(30.dp))

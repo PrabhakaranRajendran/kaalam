@@ -89,7 +89,7 @@ fun LockScreen(
     if (!showPin) {
         StatusBarIcons(lightIcons = true)
         Box(
-            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(K.TealMid, K.TealDark, K.TealDeep))),
+            Modifier.fillMaxSize().background(DeepBrush),
         ) {
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
@@ -176,7 +176,7 @@ private fun PinUnlock(
 
     StatusBarIcons(lightIcons = false)
     Column(
-        Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().background(K.Card).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -228,7 +228,7 @@ fun NewPinEntry(title: String, onBack: (() -> Unit)?, onDone: (String) -> Unit) 
     var error by remember { mutableStateOf<String?>(null) }
     StatusBarIcons(lightIcons = false)
     Column(
-        Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().background(K.Card).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -294,7 +294,7 @@ private fun ForgotPinScreen(onCancel: () -> Unit, onDone: () -> Unit) {
 
     if (verified) {
         if (saving) {
-            Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize().background(K.Card), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else NewPinEntry(title = "Set a new password", onBack = onCancel) { pin ->
             saving = true
             scope.launch {
@@ -388,7 +388,7 @@ fun SetupScreen(activity: MainActivity, onFinished: () -> Unit) {
     when (step) {
         0 -> {
             StatusBarIcons(lightIcons = true)
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(K.TealMid, K.TealDark, K.TealDeep)))) {
+            Box(Modifier.fillMaxSize().background(DeepBrush)) {
                 Column(
                     Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -409,7 +409,7 @@ fun SetupScreen(activity: MainActivity, onFinished: () -> Unit) {
                     Button(
                         onClick = { step = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = K.TealDark),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = K.GradBottom),
                     ) { Text("Get started", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                 }
             }

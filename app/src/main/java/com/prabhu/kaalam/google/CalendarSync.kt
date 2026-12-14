@@ -82,8 +82,16 @@ object CalendarSync {
         return id
     }
 
+    /** The date a star birthday is put in the calendar for (it moves every year, so it doesn't repeat). */
+    fun starDate(ev: Event): LocalDate? = com.prabhu.kaalam.data.DateMath.next(ev, LocalDate.now())
+
     fun eventBody(p: Person, ev: Event): JSONObject {
-        val start: LocalDate = if (ev.yearKnown || !ev.yearly) ev.date else ev.date.withYear(2000)
+        val isStar = ev.type == com.prabhu.kaalam.data.EventType.STAR
+        val start: LocalDate = when {
+            isStar -> starDate(ev) ?: LocalDate.now()
+            ev.yearKnown || !ev.yearly -> ev.date
+            else -> ev.date.withYear(2000)
+        }
         val o = JSONObject()
             .put("summary", Texts.calendarTitle(p, ev, Prefs.calendarEmoji, Prefs.calendarTag))
             .put("description", Texts.calendarDescription(p, ev))
@@ -100,7 +108,7 @@ object CalendarSync {
                         .put("kaalamPersonId", p.id),
                 ),
             )
-        if (ev.yearly) {
+        if (ev.yearly && !isStar) {
             val rule = if (ev.date.monthValue == 2 && ev.date.dayOfMonth == 29)
                 "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" else "RRULE:FREQ=YEARLY"
             o.put("recurrence", JSONArray().put(rule))
@@ -177,7 +185,10 @@ object CalendarSync {
                                 val unchanged = before != null &&
                                     before.copy(calendarEventId = null, calendarSynced = false) ==
                                     e.copy(calendarEventId = null, calendarSynced = false)
-                                e.copy(calendarEventId = calId2, calendarSynced = calId2 != null && unchanged)
+                                e.copy(
+                                calendarEventId = calId2, calendarSynced = calId2 != null && unchanged,
+                                calendarDate = if (e.type == com.prabhu.kaalam.data.EventType.STAR) starDate(e)?.toString() else null,
+                            )
                             }
                         })
                     },

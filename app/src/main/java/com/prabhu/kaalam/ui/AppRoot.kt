@@ -145,7 +145,7 @@ private fun BottomBar(nav: Nav) {
         Triple(Route.Calendar, "Calendar", Icons.Rounded.CalendarMonth),
         Triple(Route.Admin, "Admin", Icons.Rounded.AdminPanelSettings),
     )
-    NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+    NavigationBar(containerColor = K.Card, tonalElevation = 0.dp) {
         items.forEach { (route, label, icon: ImageVector) ->
             NavigationBarItem(
                 selected = nav.current == route,

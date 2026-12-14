@@ -69,6 +69,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -104,4 +108,8 @@ dependencies {
 
     // Google sign-in: gives the OAuth tokens for Google Drive and Google Calendar.
     implementation("com.google.android.gms:play-services-auth:21.2.0")
+
+    // Home-screen widget size + the Reports PDF use only Android itself; tests run on the build machine:
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

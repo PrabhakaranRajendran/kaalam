@@ -24,6 +24,9 @@ object Repo {
     @Volatile private var loaded = false
     private val lock = Any()
 
+    /** A message for the user after a recovery (shown once on the home screen). */
+    val notice = MutableStateFlow<String?>(null)
+
     fun init(ctx: Context) {
         if (loaded) return
         synchronized(lock) {
@@ -32,14 +35,41 @@ object Repo {
             _data.value = read()
             loaded = true
         }
+        runCatching { Snapshots.daily(app, file()) }
+        runCatching { widgetRefresher?.invoke(app) }
     }
+
+    /** Set by the widget code so data changes refresh the home-screen widgets. */
+    @Volatile var widgetRefresher: ((Context) -> Unit)? = null
 
     private fun file() = File(app.filesDir, "kaalam_data.json")
 
-    private fun read(): AppData = runCatching {
+    /**
+     * Loads the data and NEVER silently starts empty when a file exists:
+     * a damaged file is kept aside and the newest good snapshot is used instead.
+     */
+    private fun read(): AppData {
         val f = file()
-        if (f.exists()) Store.fromJson(f.readText()) else AppData()
-    }.getOrDefault(AppData())
+        val tmp = File(app.filesDir, "kaalam_data.json.tmp")
+        if (!f.exists()) {
+            // A save may have been interrupted between writing .tmp and renaming it.
+            if (tmp.exists()) runCatching { return Store.fromJson(tmp.readText()).also { tmp.renameTo(f) } }
+            return Snapshots.newestGood(app)?.also { notice.value = "Your data was restored from the copy kept on this phone." } ?: AppData()
+        }
+        return try {
+            Store.fromJson(f.readText())
+        } catch (e: Exception) {
+            runCatching { f.copyTo(File(app.filesDir, "kaalam_data.damaged-${System.currentTimeMillis()}.json"), overwrite = true) }
+            val good = Snapshots.newestGood(app)
+            if (good != null) {
+                notice.value = "The data file was damaged, so Kaalam restored the copy from this phone's daily snapshot. The damaged file was kept."
+                good
+            } else {
+                notice.value = "The data file could not be read. It was kept safely; restore from Google Drive in Admin › Google Drive data."
+                AppData()
+            }
+        }
+    }
 
     private fun write(d: AppData) = synchronized(lock) {
         val tmp = File(app.filesDir, "kaalam_data.json.tmp")
@@ -47,6 +77,7 @@ object Repo {
         if (!tmp.renameTo(file())) {
             file().writeText(tmp.readText()); tmp.delete()
         }
+        runCatching { Snapshots.daily(app, file()) }
     }
 
     /** A user change: saves, then backs up to Drive and syncs the calendar (if switched on). */
@@ -55,6 +86,7 @@ object Repo {
             transform(_data.value).copy(updatedAt = System.currentTimeMillis()).also { _data.value = it; write(it) }
         }
         DriveSync.requestAutoUpload(app)
+        runCatching { widgetRefresher?.invoke(app) }
         if (nd.pendingCalendarDeletes.isNotEmpty() || nd.people.any { p -> p.events.any { it.syncCalendar && !it.calendarSynced } || p.events.any { !it.syncCalendar && it.calendarEventId != null } }) {
             CalendarSync.requestAutoSync(app)
         }
@@ -68,9 +100,32 @@ object Repo {
         }
     }
 
-    /** Restore from a Drive backup. */
+    /** Restore from a Drive backup or a snapshot. The data being replaced is kept as a snapshot first. */
     fun replaceAll(d: AppData) {
-        synchronized(lock) { _data.value = d; write(d) }
+        synchronized(lock) {
+            runCatching { Snapshots.keepBeforeRestore(app, file()) }
+            _data.value = d; write(d)
+        }
+        runCatching { widgetRefresher?.invoke(app) }
+    }
+
+    fun logWish(personId: String, eventId: String, kind: String) = update { d ->
+        d.copy(wishLog = (d.wishLog + WishLogEntry(personId, eventId, LocalDate.now(), kind)).takeLast(2000))
+    }
+
+    fun setGroup(personId: String, group: String) = update { d ->
+        d.copy(people = d.people.map { if (it.id == personId) it.copy(group = group) else it })
+    }
+
+    fun addGroup(name: String) {
+        val n = name.trim()
+        if (n.isBlank() || _data.value.groups.any { it.equals(n, true) }) return
+        update { d -> d.copy(groups = d.groups + n) }
+    }
+
+    /** Removing a group keeps the people; they just become "no group". */
+    fun removeGroup(name: String) = update { d ->
+        d.copy(groups = d.groups - name, people = d.people.map { if (it.group == name) it.copy(group = "") else it })
     }
 
     // ---------- people & events ----------

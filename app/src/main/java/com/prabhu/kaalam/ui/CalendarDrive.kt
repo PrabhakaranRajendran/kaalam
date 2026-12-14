@@ -305,7 +305,7 @@ fun DriveScreen(nav: Nav, data: AppData) {
                     )
                     Text(
                         "🔐 Encrypted with your Kaalam password — unreadable if opened directly in Drive. Remember the password: you need it to restore on a new phone.",
-                        fontSize = 11.sp, color = Color(0xFF1E7A47),
+                        fontSize = 11.sp, color = K.Green,
                         modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(K.GreenBg).padding(8.dp),
                     )
                 }

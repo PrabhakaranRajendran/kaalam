@@ -136,8 +136,8 @@ fun PersonScreen(nav: Nav, data: AppData, personId: String) {
                             Text("🔔 ${Texts.remindText(ev.remindDays)}", fontSize = 11.sp, color = K.Muted)
                         }
                         when {
-                            o.date == null -> Pill("Past", Color(0xFFEEF2F3), K.Muted)
-                            !ev.syncCalendar -> Pill("App only", Color(0xFFEEF2F3), K.Muted)
+                            o.date == null -> Pill("Past", K.Line, K.Muted)
+                            !ev.syncCalendar -> Pill("App only", K.Line, K.Muted)
                             ev.calendarSynced -> Pill("📅 Synced", K.TealLight, K.Teal)
                             else -> Pill("Not synced", K.AmberBg, K.AmberInk)
                         }
@@ -303,7 +303,7 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
                 )
             } else if (person != null) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.Card).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PersonAvatar(person, 36.dp)
@@ -313,7 +313,7 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
 
             FieldLabel("Event type")
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, K.Line, RoundedCornerShape(12.dp)).padding(3.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(K.Card).border(1.dp, K.Line, RoundedCornerShape(12.dp)).padding(3.dp),
             ) {
                 EventType.entries.forEach { t ->
                     val sel = t == evType
@@ -332,7 +332,7 @@ fun EditEventScreen(nav: Nav, data: AppData, personId: String?, eventId: String?
                 OutlinedTextField(
                     customName, { customName = it }, label = { Text("Event name (e.g. Graduation day)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = K.Amber, unfocusedBorderColor = K.Amber, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = K.Amber, unfocusedBorderColor = K.Amber, focusedContainerColor = K.Card, unfocusedContainerColor = K.Card),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 if (data.customTypes.isNotEmpty()) {

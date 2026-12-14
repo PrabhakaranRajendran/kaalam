@@ -175,7 +175,7 @@ private fun MiniStat(value: String, label: String) {
 private fun BirthdayCountdown(dob: LocalDate, today: LocalDate, now: LocalDateTime, isMine: Boolean) {
     val next = DateMath.nextBirthday(dob, today)
     val turning = next.year - dob.year
-    KCard(Modifier.fillMaxWidth(), color = Color(0xFFF6FBFB)) {
+    KCard(Modifier.fillMaxWidth(), color = K.CardAlt) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("🎂 Next birthday", fontWeight = FontWeight.Bold, color = K.TealDark, fontSize = 14.sp, modifier = Modifier.weight(1f))
             if (turning > 0) Pill("Turning $turning", K.CoralBg, K.CoralInk)
@@ -227,7 +227,7 @@ fun OccurrenceRow(o: Occurrence, dateLine: String? = null, headline: Boolean = f
 fun DaysBadge(o: Occurrence) {
     val t = o.event.type
     val (bg, fg) = when {
-        o.daysLeft == null -> Color(0xFFEEF2F3) to K.Muted
+        o.daysLeft == null -> K.Line to K.Muted
         o.daysLeft <= 31 -> t.bg() to t.ink()
         else -> K.TealLight to K.Teal
     }

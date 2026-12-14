@@ -45,6 +45,7 @@ object WishCard {
         EventType.BIRTHDAY -> Theme.TEAL
         EventType.ANNIVERSARY -> Theme.PURPLE
         EventType.CUSTOM -> Theme.GOLD
+        EventType.STAR -> Theme.CORAL
     }
 
     private val avatarColors = longArrayOf(0xFFFF7A59, 0xFF8B5CF6, 0xFFF5A524, 0xFF14A3A0, 0xFF3B82F6, 0xFFEC4899, 0xFF10B981, 0xFF6366F1)
@@ -53,16 +54,18 @@ object WishCard {
         EventType.BIRTHDAY -> "Happy Birthday"
         EventType.ANNIVERSARY -> "Happy Anniversary"
         EventType.CUSTOM -> "Happy ${Texts.eventLabel(ev)}"
+        EventType.STAR -> "Happy Star Birthday"
     }
 
     fun countLine(ev: Event, next: LocalDate?): String? {
-        if (next == null || !ev.yearKnown || !ev.yearly || !ev.showCount) return null
+        if (next == null || !ev.yearKnown || !(ev.yearly || ev.type == EventType.STAR) || !ev.showCount) return null
         val n = next.year - ev.date.year
         if (n <= 0) return null
         return when (ev.type) {
             EventType.BIRTHDAY -> "Turning $n 🎉"
             EventType.ANNIVERSARY -> "$n ${if (n == 1) "year" else "years"} together 💕"
             EventType.CUSTOM -> "${DateMath.ordinal(n)} ${Texts.eventLabel(ev)}"
+            EventType.STAR -> "${com.prabhu.kaalam.data.TamilCalendar.starsEn.getOrElse(ev.starIndex) { "" }} · ${com.prabhu.kaalam.data.TamilCalendar.monthsEn.getOrElse(ev.tamilMonth) { "" }}"
         }
     }
 
@@ -178,6 +181,11 @@ object Wishes {
             Template("Blessings", "Happy {age} wedding anniversary, {name}! 💐 May your bond grow stronger every year. — {from}"),
             Template("தமிழ்", "இனிய திருமண நாள் நல்வாழ்த்துகள் {name}! 💍💐"),
             Template("Short", "Happy Anniversary, {name}! 💕"),
+        )
+        EventType.STAR -> listOf(
+            Template("தமிழ்", "இனிய பிறந்தநாள் நல்வாழ்த்துகள் {name}! 🌟 இறைவன் அருளால் எல்லா வளமும் நலமும் பெற்று வாழ்க!"),
+            Template("Warm", "Happy Star Birthday {name}! 🌟 Wishing you health, happiness and God's blessings always."),
+            Template("Short", "Happy Star Birthday, {name}! 🌟🙏"),
         )
         EventType.CUSTOM -> listOf(
             Template("Warm", "Happy {event}, {name}! ⭐ Best wishes from {from}."),

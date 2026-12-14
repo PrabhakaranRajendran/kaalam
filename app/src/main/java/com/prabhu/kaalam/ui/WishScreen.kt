@@ -167,7 +167,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
             }
             Spacer(Modifier.height(20.dp))
         }
-        Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().background(K.Card).navigationBarsPadding().padding(16.dp)) {
             PrimaryButton(
                 if (Wishes.whatsAppPackage(ctx) != null) "💬 Send on WhatsApp" else "Send wish",
                 Modifier.fillMaxWidth(), color = K.WhatsApp, loading = sending, enabled = message.isNotBlank(),
