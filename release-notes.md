@@ -1,8 +1,27 @@
-Kaalam 1.1.0
+Kaalam 1.2.0
 
-- Photos for people: tap the picture on anyone's page (or 📷 when adding someone). Photos are included in the encrypted Google Drive backup.
-- New "Send wish" screen: a greeting-card picture with their photo, name, age and date is attached to WhatsApp together with your message.
-- Choose a card colour (Teal, Coral, Purple, Gold, Night) and a ready message (Warm, Blessings, தமிழ், Short), or type your own.
-- Save your own default message per event type (Admin › Wish messages). {name}, {age}, {event}, {from} are filled in for you.
-- The reminder notification's "Send wish" button now opens this screen.
-- Fixed: the "Send wish" button text no longer breaks onto two lines.
+🌟 Tamil star birthday (நட்சத்திர பிறந்தநாள்)
+- New event type: enter the date (and time) of birth; Kaalam works out the star and Tamil month and finds the day every year. Change the star or month by hand if your panchangam differs.
+- Settings: town for sunrise/sunset, and "1st or 2nd day" when the star comes twice in a month.
+
+🎬 Animated wishes
+- Send a short animated video on WhatsApp: their photo, name, age and date, a waving/dancing character and Confetti, Balloons, Fireworks, Hearts, Flower petals or Twinkles. Choose colours, movement, length and the title.
+- Still pictures now show a character too.
+
+🐘 Characters
+- 4 Kaalam characters (cupcake, balloon, gift box, baby elephant) that wave, walk, run, jump and dance, in any colour.
+- Add your own characters from a picture, GIF or short video (plain backgrounds can be removed).
+
+📱 Home-screen widgets
+- "Next birthday" (small) and "Coming up" (wide), with an animated character. Choose character, movement and colour; "Hide names" for privacy.
+
+📊 Reports
+- This month / 3 months / 6 months / 12 months: at-a-glance rings, by group, by type, month-by-month chart, special milestones (60th Shashtiabdapoorthi, 80th Sathabhishekam, silver/golden jubilees) and the full list. Save or share as PDF. Tap a page to zoom.
+
+🎨 Themes & groups
+- 6 colour themes and Light / Dark / Same as phone (Admin › Appearance).
+- Groups: Family, Friends, Office, Customers and your own; filter People by group.
+- Pick a phone number from your contacts; "last wished" shown on each person.
+
+🛡️ Safety
+- Kaalam now keeps daily copies of your list on the phone (Admin › Copies on this phone) as well as Google Drive, and recovers automatically if the data file is ever damaged. All data from 1.0 and 1.1 is kept.

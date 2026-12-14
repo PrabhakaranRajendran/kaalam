@@ -14,6 +14,9 @@ A personal Android app: an age calculator plus birthdays, anniversaries and your
 - **Google Drive**: `My Drive/Kaalam/kaalam_data.enc` is AES-256 encrypted with your PIN. It saves after every change and keeps one daily copy in `backups/` (the last 7 days). You can restore on a new phone with the same PIN.
 - **Admin**: shows stats and has your profile, people, custom event types, Drive, calendar and security settings, import from contacts, and export to CSV for Excel.
 - **Notifications**: a reminder with a **Send wish** button that opens WhatsApp with a ready-made message.
+- **Star birthday (1.2)**: Tamil month + nakshatra, worked out from date/time of birth (Meeus Moon/Sun, Lahiri ayanamsa; checked against the Swiss Ephemeris and real Onam dates).
+- **Animated wishes, characters, widgets, reports, themes, groups (1.2)**: see release notes.
+- **Safety**: daily copies on the phone + automatic recovery; automatic tests check that older data always loads.
 - **Updates from GitHub**: Admin › App updates › Check now looks at this repo's Releases page, the same way Wallpaper Studio does.
 
 ## One-time Google Cloud setup (needed for Drive + Calendar)
@@ -50,3 +53,7 @@ Open the repository's **Releases** page on your phone while signed in to GitHub.
 - To publish a release, go to **Actions › Build APK › Run workflow** and enter a version (e.g. `1.0.1`). That builds the signed APK and puts it on the Releases page.
 
 The app is signed with the key in the `SIGNING_KEY` repository secret. **Never change or lose this key.** Android only installs updates signed with the same key, and Google sign-in is registered against its SHA-1 (shown above).
+
+## Previews
+
+Every test build draws the characters, wishes, reports and the main screens and pushes the pictures to the `ci-previews` branch.
