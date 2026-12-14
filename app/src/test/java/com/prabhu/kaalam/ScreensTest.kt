@@ -53,7 +53,7 @@ class ScreensTest {
         Boot.init(app)
         Repo.replaceAll(sample())
         Prefs.pinHash = "x"; Prefs.wrappedKey = "x"; Prefs.lockAdmin = false; Prefs.animations = false
-        ThemeState.accent = accent; ThemeState.mode = if (dark) Mode.DARK else Mode.LIGHT
+        Prefs.themeAccent = accent.name; Prefs.themeMode = if (dark) Mode.DARK.name else Mode.LIGHT.name
         AppState.locked = false
         AppState.initialRoute = route
         val ctl = Robolectric.buildActivity(MainActivity::class.java).setup()

@@ -23,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -140,6 +143,7 @@ fun ReportsScreen(nav: Nav, data: AppData) {
 
 @Composable
 private fun ReportPage(renderer: ReportRenderer, index: Int, widthPx: Int) {
+    var zoom by remember { mutableStateOf(false) }
     val heightPx = (widthPx * ReportRenderer.PH / ReportRenderer.PW).toInt()
     var bmp by remember(renderer, index, widthPx) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(renderer, index, widthPx) {
@@ -154,11 +158,59 @@ private fun ReportPage(renderer: ReportRenderer, index: Int, widthPx: Int) {
     }
     Box(
         Modifier.fillMaxWidth().aspectRatio(ReportRenderer.PW / ReportRenderer.PH).shadow(6.dp, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, K.Line, RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, K.Line, RoundedCornerShape(16.dp))
+            .clickable { zoom = true },
         contentAlignment = Alignment.Center,
     ) {
         val b = bmp
         if (b != null) Image(b.asImageBitmap(), "Report page ${index + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         else CircularProgressIndicator()
+    }
+    if (zoom) ZoomedPage(renderer, index) { zoom = false }
+}
+
+/** Full-screen page you can pinch to zoom. */
+@Composable
+private fun ZoomedPage(renderer: ReportRenderer, index: Int, onClose: () -> Unit) {
+    val wPx = 1400
+    val hPx = (wPx * ReportRenderer.PH / ReportRenderer.PW).toInt()
+    var bmp by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(Unit) {
+        bmp = withContext(Dispatchers.Default) {
+            runCatching {
+                Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888).also { b ->
+                    val c = Canvas(b); val s = wPx / ReportRenderer.PW; c.scale(s, s); renderer.drawPage(c, index)
+                }
+            }.getOrNull()
+        }
+    }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xEE000000))
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, z, _ ->
+                        scale = (scale * z).coerceIn(1f, 5f)
+                        offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val b = bmp
+            if (b != null) Image(
+                b.asImageBitmap(), null, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().graphicsLayer {
+                    scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y
+                },
+            ) else CircularProgressIndicator(color = Color.White)
+            TextButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
+                Text("Close ✕", color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                "Pinch to zoom", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
+            )
+        }
     }
 }
