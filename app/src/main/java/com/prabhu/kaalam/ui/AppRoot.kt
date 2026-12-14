@@ -34,6 +34,8 @@ object AppState {
     var adminUnlocked by mutableStateOf(false)
     var backgroundAt = 0L
     var skipLockUntil = 0L
+    /** Opens the app on this screen (used by the build's screenshot test). */
+    var initialRoute: Route? = null
     /** Set when the notification's "Send wish" button opens the app. */
     var pendingWish by mutableStateOf<Pair<String, String>?>(null)
 
@@ -98,7 +100,7 @@ fun AppRoot(activity: MainActivity) {
 
 @Composable
 private fun MainScaffold(activity: MainActivity) {
-    val nav = remember { Nav() }
+    val nav = remember { Nav().apply { AppState.initialRoute?.let { if (it is Route.Home || it is Route.People || it is Route.Calendar || it is Route.Reports || it is Route.Admin) tab(it) else go(it) } } }
     val data by Repo.data.collectAsState()
 
     AutoUpdateCheck()

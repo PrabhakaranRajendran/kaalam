@@ -20,8 +20,8 @@ class KaalamApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Boot.init(this)
-        Reminders.createChannel(this)
-        Reminders.schedule(this)
+        runCatching { Reminders.createChannel(this) }
+        runCatching { Reminders.schedule(this) }
     }
 }
 
@@ -78,6 +78,6 @@ class MainActivity : FragmentActivity() {
         if (AppState.backgroundAt > 0 && Vault.hasPin() && now - AppState.backgroundAt >= Prefs.lockAfterSec * 1000L) {
             AppState.lock()
         }
-        Reminders.schedule(this)
+        runCatching { Reminders.schedule(this) }
     }
 }

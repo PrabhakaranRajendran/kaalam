@@ -73,7 +73,7 @@ jobs:
       - name: Render preview pictures
         if: env.RELEASE != 'true'
         continue-on-error: true
-        run: gradle testReleaseUnitTest --tests 'com.prabhu.kaalam.PreviewTest' --no-daemon 2>&1 | tail -40
+        run: gradle testReleaseUnitTest --tests 'com.prabhu.kaalam.PreviewTest' --tests 'com.prabhu.kaalam.ScreensTest' --no-daemon 2>&1 | tail -60
 
       - name: Publish preview pictures
         if: env.RELEASE != 'true'
