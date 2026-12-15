@@ -118,7 +118,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
     var importing by remember { mutableStateOf(false) }
     var offerOriginal by remember { mutableStateOf(false) }
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) pickedVideo = u }
-    fun overlayFor(): VideoOverlay {
+    fun overlayFor(theme: WishCard.Theme, title: String): VideoOverlay {
         val eff = runCatching { Effect.valueOf(vEffect) }.getOrNull()
         val effAnim = eff?.let { WishAnimation(ctx, person, event, next, WishStyle(theme, it, Characters.NONE, Motion.WAVE, ""), from) }
         return VideoOverlay(ctx, person, event, next, title, from, theme, vText, vPhoto, effAnim)
@@ -154,7 +154,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
             runCatching {
                 val f = WishVideos.frameAt(v, min(3000L, v.durationMs / 2)) ?: return@runCatching null
                 val b = f.copy(Bitmap.Config.ARGB_8888, true)
-                overlayFor().draw(android.graphics.Canvas(b), 3.2f, b.width.toFloat(), b.height.toFloat())
+                overlayFor(theme, title).draw(android.graphics.Canvas(b), 3.2f, b.width.toFloat(), b.height.toFloat())
                 b
             }.getOrNull()
         }
@@ -178,7 +178,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                             withContext(Dispatchers.IO) { v.file.copyTo(f, overwrite = true) }
                         } else {
                             progress = 0f
-                            val ov = overlayFor()
+                            val ov = overlayFor(theme, title)
                             withContext(Dispatchers.Default) { VideoComposer.compose(v, ov, f) { p -> progress = p } }
                         }
                         WishCard.uriFor(ctx, f)
@@ -280,8 +280,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                         contentAlignment = Alignment.Center,
                     ) {
                         if (importing) CircularProgressIndicator(Modifier.size(24.dp))
-                        else Text("＋ Add
-video", color = K.Teal, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp)
+                        else Text("＋ Add\nvideo", color = K.Teal, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp)
                     }
                 }
                 Text(

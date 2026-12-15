@@ -1,4 +1,12 @@
-Kaalam 1.2.0
+Kaalam 1.3.0
+
+🎥 My wish videos (new)
+- Add your own videos (for example made in Gemini) once: Admin › My wish videos, or "＋ Add video" on the wish screen. Tag each for birthdays, anniversaries, star birthdays or any wish.
+- Send wish › 🎥 My video: Kaalam puts "Happy Birthday", the name, age, date, their photo and falling petals/confetti/hearts on top of your video, keeps the video's own sound, and sends it on WhatsApp.
+- Turn the greeting, photo or effect off to send your video as it is. If a phone can't add the greeting, Kaalam offers to send the video without it.
+- Add new videos any time — no app update needed.
+
+Also in this version (from 1.2):
 
 🌟 Tamil star birthday (நட்சத்திர பிறந்தநாள்)
 - New event type: enter the date (and time) of birth; Kaalam works out the star and Tamil month and finds the day every year. Change the star or month by hand if your panchangam differs.
