@@ -103,6 +103,8 @@ fun AdminScreen(nav: Nav, data: AppData, activity: MainActivity) {
                 ThinDivider()
                 NavRow(Icons.Rounded.Groups, K.tint(K.Blue), "Groups", data.groups.joinToString(", ").ifBlank { "Family, Friends, Office…" }, iconTint = K.Blue) { nav.go(Route.Groups) }
                 ThinDivider()
+                NavRow(Icons.Rounded.VideoLibrary, K.tint(K.Coral), "My wish videos", "Your own videos (e.g. from Gemini) to send with a greeting", iconTint = K.CoralInk) { nav.go(Route.WishVideos) }
+                ThinDivider()
                 NavRow(Icons.Rounded.Chat, K.tint(K.Green), "Wish messages", "Your default WhatsApp text for each event type", iconTint = K.Green) { nav.go(Route.WishTemplates) }
                 ThinDivider()
                 NavRow(Icons.Rounded.Star, K.AmberBg, "Custom event types", data.customTypes.take(3).joinToString(", ").ifBlank { "Your own event names" }, iconTint = K.AmberInk) { nav.go(Route.CustomTypes) }

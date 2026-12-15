@@ -100,6 +100,21 @@ class PreviewTest {
         }
     }
 
+    @Test fun videoOverlay() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val p = people[0]; val ev = p.events[0]
+        val next = LocalDate.of(2027, 3, 30)
+        val b = Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val bg = android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, 0f, 720f, 0xFF9CC9E6.toInt(), 0xFFE8C99A.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        }
+        c.drawRect(0f, 0f, 1280f, 720f, bg)
+        val eff = WishAnimation(ctx, p, ev, next, WishStyle(WishCard.Theme.TEAL, Effect.PETALS, Characters.NONE, Motion.WAVE, ""), "Prabhu")
+        com.prabhu.kaalam.wish.VideoOverlay(ctx, p, ev, next, "", "Prabhu", WishCard.Theme.TEAL, true, true, eff).draw(c, 3.2f, 1280f, 720f)
+        save(b, "7_my_video_overlay")
+    }
+
     @Test fun widgetFrames() {
         val ctx = RuntimeEnvironment.getApplication()
         val n = 8; val px = 128

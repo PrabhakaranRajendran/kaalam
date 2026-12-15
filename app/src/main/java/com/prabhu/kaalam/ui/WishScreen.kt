@@ -43,6 +43,10 @@ import com.prabhu.kaalam.art.VideoExporter
 import com.prabhu.kaalam.art.WishAnimation
 import com.prabhu.kaalam.art.WishStyle
 import com.prabhu.kaalam.security.Prefs
+import com.prabhu.kaalam.wish.VideoComposer
+import com.prabhu.kaalam.wish.VideoOverlay
+import com.prabhu.kaalam.wish.WishVideos
+import kotlin.math.min
 import com.prabhu.kaalam.data.AppData
 import com.prabhu.kaalam.data.DateMath
 import com.prabhu.kaalam.data.EventType
@@ -100,7 +104,25 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
     val templates = Wishes.templates(event.type)
     val saved = data.wishDefaults[event.type.key]
 
-    var video by rememberSaveable { mutableStateOf(Prefs.wishVideo) }
+    var mode by rememberSaveable { mutableStateOf(Prefs.wishMode) }
+    val video = mode == "anim"
+    val myVideo = mode == "myvideo"
+    var videos by remember { mutableStateOf(WishVideos.list(ctx)) }
+    var videoId by rememberSaveable { mutableStateOf(Prefs.lastWishVideo) }
+    val chosenVideo = videos.firstOrNull { it.id == videoId } ?: videos.firstOrNull { it.kind == event.type.key || it.kind == "any" }
+    var vText by rememberSaveable { mutableStateOf(Prefs.myVideoText) }
+    var vPhoto by rememberSaveable { mutableStateOf(Prefs.myVideoPhoto) }
+    var vEffect by rememberSaveable { mutableStateOf(Prefs.myVideoEffect) }
+    var vPreview by remember { mutableStateOf<Bitmap?>(null) }
+    var pickedVideo by remember { mutableStateOf<Uri?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    var offerOriginal by remember { mutableStateOf(false) }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) pickedVideo = u }
+    fun overlayFor(): VideoOverlay {
+        val eff = runCatching { Effect.valueOf(vEffect) }.getOrNull()
+        val effAnim = eff?.let { WishAnimation(ctx, person, event, next, WishStyle(theme, it, Characters.NONE, Motion.WAVE, ""), from) }
+        return VideoOverlay(ctx, person, event, next, title, from, theme, vText, vPhoto, effAnim)
+    }
     var themeName by rememberSaveable { mutableStateOf(WishCard.defaultTheme(event.type).name) }
     val theme = WishCard.Theme.valueOf(themeName)
     var effectName by rememberSaveable { mutableStateOf(Prefs.wishEffect) }
@@ -121,18 +143,46 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
     val style = WishStyle(theme, effect, character, motion, title, seconds)
     val anim = remember(style, person.photo, person.name, event) { WishAnimation(ctx, person, event, next, style, from) }
 
-    LaunchedEffect(themeName, person.photo, person.name, event, title, character, video) {
-        if (!video) card = withContext(Dispatchers.Default) { WishCard.render(ctx, person, event, next, theme, from, title, character) }
+    LaunchedEffect(themeName, person.photo, person.name, event, title, character, mode) {
+        if (mode == "picture") card = withContext(Dispatchers.Default) { WishCard.render(ctx, person, event, next, theme, from, title, character) }
+    }
+    // Preview for "My video": one frame of your video with the greeting on top.
+    LaunchedEffect(mode, chosenVideo?.id, vText, vPhoto, vEffect, themeName, title, person.photo) {
+        val v = chosenVideo
+        if (!myVideo || v == null) { vPreview = null; return@LaunchedEffect }
+        vPreview = withContext(Dispatchers.Default) {
+            runCatching {
+                val f = WishVideos.frameAt(v, min(3000L, v.durationMs / 2)) ?: return@runCatching null
+                val b = f.copy(Bitmap.Config.ARGB_8888, true)
+                overlayFor().draw(android.graphics.Canvas(b), 3.2f, b.width.toFloat(), b.height.toFloat())
+                b
+            }.getOrNull()
+        }
     }
 
     fun send(otherApps: Boolean) {
         error = null
-        Prefs.wishVideo = video; Prefs.wishEffect = effectName; Prefs.wishMotion = motionName; Prefs.mascot = character; Prefs.wishSeconds = seconds
+        Prefs.wishMode = mode; Prefs.wishVideo = video; Prefs.wishEffect = effectName
+        Prefs.myVideoText = vText; Prefs.myVideoPhoto = vPhoto; Prefs.myVideoEffect = vEffect; Prefs.lastWishVideo = chosenVideo?.id
+ Prefs.wishMotion = motionName; Prefs.mascot = character; Prefs.wishSeconds = seconds
         scope.launch {
             try {
                 var mime = "image/jpeg"
                 val uri: Uri? = when {
                     !attach -> null
+                    myVideo -> {
+                        val v = chosenVideo ?: error("Add a video first")
+                        mime = "video/mp4"
+                        val f = WishCard.newShareFile(ctx, "mp4")
+                        if (!vText && !vPhoto && vEffect == "NONE") {
+                            withContext(Dispatchers.IO) { v.file.copyTo(f, overwrite = true) }
+                        } else {
+                            progress = 0f
+                            val ov = overlayFor()
+                            withContext(Dispatchers.Default) { VideoComposer.compose(v, ov, f) { p -> progress = p } }
+                        }
+                        WishCard.uriFor(ctx, f)
+                    }
                     video -> {
                         progress = 0f
                         val f = WishCard.newShareFile(ctx, "mp4")
@@ -145,11 +195,13 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                     else -> card?.let { withContext(Dispatchers.IO) { WishCard.share(ctx, it) } }
                 }
                 progress = null
-                Repo.logWish(person.id, event.id, if (!attach) "text" else if (video) "video" else "picture")
+                Repo.logWish(person.id, event.id, if (!attach) "text" else if (video) "video" else if (myVideo) "myvideo" else "picture")
                 (ctx as? MainActivity)?.openExternal(Wishes.intent(ctx, person.phone, message, uri, otherApps, mime))
             } catch (e: Exception) {
                 progress = null
-                error = "Couldn't make the video on this phone (${e.message ?: "error"}). Switch to Picture and try again."
+                error = "Couldn't make the video on this phone (${e.message ?: "error"})." +
+                    if (myVideo) " You can send your video without the greeting instead." else " Switch to Picture and try again."
+                if (myVideo && chosenVideo != null) offerOriginal = true
             }
         }
     }
@@ -161,22 +213,31 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(K.Card).border(1.dp, K.Line, RoundedCornerShape(12.dp)).padding(3.dp),
             ) {
-                listOf(true to "🎬 Animated video", false to "🖼️ Picture").forEach { (v, label) ->
+                listOf("anim" to "🎬 Animated", "myvideo" to "🎥 My video", "picture" to "🖼️ Picture").forEach { (v, label) ->
                     Text(
-                        label, textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (video == v) Color.White else K.Muted,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (video == v) K.Teal else Color.Transparent)
-                            .clickable { video = v }.padding(vertical = 9.dp),
+                        label, textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        color = if (mode == v) Color.White else K.Muted,
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (mode == v) K.Teal else Color.Transparent)
+                            .clickable { mode = v }.padding(vertical = 9.dp),
                     )
                 }
             }
             Spacer(Modifier.height(10.dp))
             if (attach) {
+                val ratio = if (myVideo && chosenVideo != null && chosenVideo.height > 0) chosenVideo.width / chosenVideo.height.toFloat()
+                else if (myVideo) 16f / 9f else WishAnimation.W / WishAnimation.H.toFloat()
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(WishAnimation.W / WishAnimation.H.toFloat()).clip(RoundedCornerShape(18.dp)).background(K.TealLight),
+                    Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(18.dp)).background(K.TealLight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (video) AnimatedWishPreview(anim, Modifier.fillMaxSize())
+                    if (myVideo) {
+                        val b = vPreview
+                        when {
+                            chosenVideo == null -> Text("Add your first video below 👇", color = K.Muted)
+                            b != null -> Image(b.asImageBitmap(), "Your video with the greeting", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            else -> CircularProgressIndicator()
+                        }
+                    } else if (video) AnimatedWishPreview(anim, Modifier.fillMaxSize())
                     else {
                         val b = card
                         if (b != null) Image(b.asImageBitmap(), "Greeting card", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -194,10 +255,53 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                 }
             }
 
-            SectionTitle("Character")
-            CharacterPicker(character, customs, onPick = { character = it }, onManage = { nav.go(Route.Characters) })
+            if (myVideo) {
+                SectionTitle("My wish videos")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    videos.forEach { v ->
+                        val sel = v.id == chosenVideo?.id
+                        val thumb = remember(v.id) { WishVideos.thumbnail(v) }
+                        Column(
+                            Modifier.width(110.dp).clip(RoundedCornerShape(14.dp)).background(K.Card)
+                                .border(if (sel) 2.5.dp else 1.dp, if (sel) K.Teal else K.Line, RoundedCornerShape(14.dp))
+                                .clickable { videoId = v.id }.padding(4.dp),
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(10.dp)).background(K.Line), contentAlignment = Alignment.Center) {
+                                if (thumb != null) Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                Text("▶", color = Color.White, fontSize = 18.sp)
+                            }
+                            Text(v.name, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(4.dp))
+                        }
+                    }
+                    Box(
+                        Modifier.width(110.dp).height(92.dp).clip(RoundedCornerShape(14.dp)).background(K.Card)
+                            .border(1.dp, K.Line, RoundedCornerShape(14.dp))
+                            .clickable { AppState.allowExternal(); videoPicker.launch(arrayOf("video/*")) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (importing) CircularProgressIndicator(Modifier.size(24.dp))
+                        else Text("＋ Add
+video", color = K.Teal, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp)
+                    }
+                }
+                Text(
+                    "Make a video in Gemini (or any app), save it to your phone, and add it here once. Manage them in Admin › My wish videos.",
+                    fontSize = 12.sp, color = K.Muted, modifier = Modifier.padding(top = 6.dp),
+                )
+                SectionTitle("On top of the video")
+                KCard(padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                    ToggleRow("Greeting, name and age", "Shown at the bottom after a moment", vText) { vText = it }
+                    ThinDivider()
+                    ToggleRow("Their photo", if (person.photo > 0) "In a circle next to the name" else "Add a photo below first", vPhoto && person.photo > 0, enabled = person.photo > 0) { vPhoto = it }
+                }
+                SectionTitle("Effect")
+                ChipRow(listOf("NONE" to "None") + Effect.entries.map { it.name to "${it.emoji} ${it.label}" }, vEffect) { vEffect = it }
+                Text("The video keeps its own sound.", fontSize = 12.sp, color = K.Muted, modifier = Modifier.padding(top = 6.dp))
+            }
+            if (!myVideo) SectionTitle("Character")
+            if (!myVideo) CharacterPicker(character, customs, onPick = { character = it }, onManage = { nav.go(Route.Characters) })
             val ref = Characters.parse(character)
-            if (ref is Characters.Ref.Builtin) {
+            if (!myVideo && ref is Characters.Ref.Builtin) {
                 Spacer(Modifier.height(8.dp))
                 ColorSwatches(ref.body) { col -> character = Characters.builtin(ref.mascot, col, ref.accent) }
             }
@@ -231,7 +335,7 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
                 }
             }
             KCard(Modifier.fillMaxWidth().padding(top = 12.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                ToggleRow(if (video) "Attach the video" else "Attach the picture", "Sent together with your message", attach) { attach = it }
+                ToggleRow(if (video || myVideo) "Attach the video" else "Attach the picture", "Sent together with your message", attach) { attach = it }
             }
 
             FieldLabel("Message")
@@ -271,6 +375,57 @@ fun WishScreen(nav: Nav, data: AppData, personId: String, eventId: String?) {
             TextButton(onClick = { send(true) }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("Share to other apps", color = K.Teal) }
         }
     }
+    pickedVideo?.let { uri ->
+        var name by remember(uri) { mutableStateOf("Wish video ${videos.size + 1}") }
+        var kind by remember(uri) { mutableStateOf("any") }
+        AlertDialog(
+            onDismissRequest = { pickedVideo = null },
+            title = { Text("Add wish video") },
+            text = {
+                Column {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, colors = kFieldColors())
+                    Spacer(Modifier.height(10.dp))
+                    Text("Use it for", fontSize = 12.sp, color = K.Muted)
+                    Spacer(Modifier.height(6.dp))
+                    ChipRow(listOf("any" to "Any wish", "birthday" to "🎂 Birthdays", "anniversary" to "💍 Anniversaries", "star" to "🌟 Star birthdays", "custom" to "⭐ Custom"), kind) { kind = it }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickedVideo = null; importing = true
+                    scope.launch {
+                        try {
+                            val v = withContext(Dispatchers.IO) { WishVideos.import(ctx, uri, name.ifBlank { "Wish video" }, kind) }
+                            videos = WishVideos.list(ctx); videoId = v.id
+                        } catch (e: Exception) {
+                            Toast.makeText(ctx, "Couldn't use that video: ${e.message}", Toast.LENGTH_LONG).show()
+                        }
+                        importing = false
+                    }
+                }) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = { pickedVideo = null }) { Text("Cancel") } },
+        )
+    }
+    if (offerOriginal) AlertDialog(
+        onDismissRequest = { offerOriginal = false },
+        title = { Text("Send the video as it is?") },
+        text = { Text("Your phone couldn't add the greeting on top. Kaalam can send your video without it, with your message.") },
+        confirmButton = {
+            TextButton(onClick = {
+                offerOriginal = false
+                val v = chosenVideo ?: return@TextButton
+                scope.launch {
+                    val f = WishCard.newShareFile(ctx, "mp4")
+                    withContext(Dispatchers.IO) { v.file.copyTo(f, overwrite = true) }
+                    Repo.logWish(person.id, event.id, "myvideo")
+                    (ctx as? MainActivity)?.openExternal(Wishes.intent(ctx, person.phone, message, WishCard.uriFor(ctx, f), false, "video/mp4"))
+                }
+            }) { Text("Send video") }
+        },
+        dismissButton = { TextButton(onClick = { offerOriginal = false }) { Text("Cancel") } },
+    )
+
 }
 
 /** Plays a [WishAnimation] live. */

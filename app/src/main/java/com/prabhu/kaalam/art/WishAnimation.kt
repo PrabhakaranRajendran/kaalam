@@ -197,6 +197,16 @@ class WishAnimation(
 
     // ---------------- effects ----------------
 
+    private var ew = W.toFloat()
+    private var eh = H.toFloat()
+
+    /** Draws only the effect (confetti, petals…) over an area of [width] × [height] — used on top of your own videos. */
+    @Synchronized
+    fun drawEffectOnly(c: Canvas, t: Float, width: Float, height: Float) {
+        ew = width; eh = height
+        try { effect(c, t, behind = true); effect(c, t, behind = false) } finally { ew = W.toFloat(); eh = H.toFloat() }
+    }
+
     private fun effect(c: Canvas, t: Float, behind: Boolean) {
         when (style.effect) {
             Effect.CONFETTI -> if (!behind) confetti(c, t)
@@ -212,8 +222,8 @@ class WishAnimation(
         for (i in 0 until 80) {
             val q = parts[i]
             val speed = 140f + q[1] * 160f
-            val y = ((q[2] * (H + 100)) + t * speed) % (H + 100) - 50
-            val x = q[0] * W + sin(t * (1 + q[3] * 2) + q[4] * 6) * 26
+            val y = ((q[2] * (eh + 100)) + t * speed) % (eh + 100) - 50
+            val x = q[0] * ew + sin(t * (1 + q[3] * 2) + q[4] * 6) * 26
             p.color = palette[(q[5] * palette.size).toInt().coerceAtMost(palette.size - 1)]
             c.save(); c.translate(x, y); c.rotate(t * (120 + q[6] * 240) + q[7] * 360)
             c.scale(1f, cos(t * (3 + q[3] * 4)).let { if (it in -0.15f..0.15f) 0.15f else it })
@@ -226,8 +236,8 @@ class WishAnimation(
         for (i in 0 until 14) {
             val q = parts[i]
             val speed = 60f + q[1] * 70f
-            val y = H + 120 - ((q[2] * (H + 260)) + t * speed) % (H + 260)
-            val x = q[0] * W + sin(t * 1.2f + q[4] * 6) * 18
+            val y = eh + 120 - ((q[2] * (eh + 260)) + t * speed) % (eh + 260)
+            val x = q[0] * ew + sin(t * 1.2f + q[4] * 6) * 18
             val r = 26f + q[3] * 16f
             val col = palette[2 + (q[5] * 5).toInt().coerceAtMost(4)]
             p.color = 0x99FFFFFF.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
@@ -246,7 +256,7 @@ class WishAnimation(
             val n = (tt / period).toInt()
             val local = (tt % period) / period
             val r2 = Random(person.id.hashCode() + n * 7 + k * 101)
-            val cx = 80f + r2.nextFloat() * (W - 160); val cy = 70f + r2.nextFloat() * 300
+            val cx = 80f + r2.nextFloat() * (ew - 160); val cy = 70f + r2.nextFloat() * 300
             val col = palette[r2.nextInt(palette.size)]
             val alpha = (1 - local).pow(1.3f)
             p.color = col; p.alpha = (255 * alpha).toInt()
@@ -272,11 +282,11 @@ class WishAnimation(
         for (i in 0 until 26) {
             val q = parts[i]
             val speed = 70f + q[1] * 90f
-            val y = H + 40 - ((q[2] * (H + 80)) + t * speed) % (H + 80)
-            val x = q[0] * W + sin(t * 1.6f + q[4] * 6) * 22
+            val y = eh + 40 - ((q[2] * (eh + 80)) + t * speed) % (eh + 80)
+            val x = q[0] * ew + sin(t * 1.6f + q[4] * 6) * 22
             val s = 14f + q[3] * 16f
             p.color = if (i % 3 == 0) 0xFFFFFFFF.toInt() else 0xFFFF5C8A.toInt()
-            p.alpha = (230 * clamp01(y / (H * 0.6f))).toInt()
+            p.alpha = (230 * clamp01(y / (eh * 0.6f))).toInt()
             heartPath(x, y, s); c.drawPath(path, p); p.alpha = 255
         }
     }
@@ -286,8 +296,8 @@ class WishAnimation(
         for (i in 0 until 55) {
             val q = parts[i]
             val speed = 70f + q[1] * 80f
-            val y = ((q[2] * (H + 100)) + t * speed) % (H + 100) - 50
-            val x = q[0] * W + sin(t * 1.3f + q[4] * 6) * 40
+            val y = ((q[2] * (eh + 100)) + t * speed) % (eh + 100) - 50
+            val x = q[0] * ew + sin(t * 1.3f + q[4] * 6) * 40
             p.color = cols[(q[5] * 4).toInt().coerceAtMost(3)]
             c.save(); c.translate(x, y); c.rotate(t * (60 + q[6] * 120) + q[7] * 360)
             c.scale(1f, 0.35f + 0.65f * kotlin.math.abs(cos(t * 2 + q[3] * 5)))
@@ -299,7 +309,7 @@ class WishAnimation(
     private fun stars(c: Canvas, t: Float) {
         for (i in 0 until 60) {
             val q = parts[i]
-            val x = q[0] * W; val y = q[2] * H * 0.95f
+            val x = q[0] * ew; val y = q[2] * eh * 0.95f
             val a = 0.25f + 0.75f * (0.5f + 0.5f * sin(t * (2 + q[1] * 4) + q[4] * 6))
             p.color = if (i % 4 == 0) accent else 0xFFFFFFFF.toInt(); p.alpha = (255 * a).toInt()
             val s = 3f + q[3] * 6f

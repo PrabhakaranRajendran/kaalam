@@ -59,6 +59,12 @@ object Prefs {
 
     // ---- Wish (last used choices) ----
     var wishVideo: Boolean get() = bool("wishVideo", true); set(v) = setBool("wishVideo", v)
+    /** "anim", "myvideo" or "picture" */
+    var wishMode: String get() = str("wishMode") ?: (if (wishVideo) "anim" else "picture"); set(v) = setStr("wishMode", v)
+    var lastWishVideo: String? get() = str("lastWishVideo"); set(v) = setStr("lastWishVideo", v)
+    var myVideoText: Boolean get() = bool("myVideoText", true); set(v) = setBool("myVideoText", v)
+    var myVideoPhoto: Boolean get() = bool("myVideoPhoto", true); set(v) = setBool("myVideoPhoto", v)
+    var myVideoEffect: String get() = str("myVideoEffect") ?: "PETALS"; set(v) = setStr("myVideoEffect", v)
     var wishEffect: String get() = str("wishEffect") ?: "CONFETTI"; set(v) = setStr("wishEffect", v)
     var wishMotion: String get() = str("wishMotion") ?: "WAVE"; set(v) = setStr("wishMotion", v)
     var wishSeconds: Int get() = sp.getInt("wishSeconds", 8); set(v) = sp.edit().putInt("wishSeconds", v).apply()

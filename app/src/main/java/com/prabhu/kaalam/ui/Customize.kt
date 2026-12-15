@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -317,6 +318,104 @@ fun SnapshotsScreen(nav: Nav) {
                 }) { Text("Restore") }
             },
             dismissButton = { TextButton(onClick = { chosen = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+// ============================ MY WISH VIDEOS ============================
+
+@Composable
+fun WishVideosScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var list by remember { mutableStateOf(com.prabhu.kaalam.wish.WishVideos.list(ctx)) }
+    var picked by remember { mutableStateOf<Uri?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<com.prabhu.kaalam.wish.WishVideos.Video?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) picked = u }
+    val kinds = listOf("any" to "Any wish", "birthday" to "🎂 Birthdays", "anniversary" to "💍 Anniversaries", "star" to "🌟 Star birthdays", "custom" to "⭐ Custom")
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar("My wish videos", onBack = { nav.back() })
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text(
+                "Make a short video in Gemini (or any app) and save it to your phone. Add it here once — then on any person's " +
+                    "Send wish › 🎥 My video, Kaalam adds their name, age, photo and an effect on top and sends it on WhatsApp. " +
+                    "Videos stay on this phone.",
+                fontSize = 13.sp, color = K.Muted,
+            )
+            Spacer(Modifier.height(12.dp))
+            list.forEach { v ->
+                val thumb = remember(v.id) { com.prabhu.kaalam.wish.WishVideos.thumbnail(v) }
+                KCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), padding = PaddingValues(8.dp), onClick = { editing = v }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(96.dp).height(56.dp).clip(RoundedCornerShape(10.dp)).background(K.Line), contentAlignment = Alignment.Center) {
+                            if (thumb != null) androidx.compose.foundation.Image(
+                                thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                            Text("▶", color = Color.White)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(v.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text("${kinds.firstOrNull { it.first == v.kind }?.second ?: "Any wish"} · ${v.durationMs / 1000}s", fontSize = 12.sp, color = K.Muted)
+                        }
+                        Icon(Icons.Rounded.DeleteOutline, "Edit", tint = K.Muted)
+                    }
+                }
+            }
+            PrimaryButton("＋ Add a video", Modifier.fillMaxWidth(), loading = busy) { AppState.allowExternal(); picker.launch(arrayOf("video/*")) }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+    picked?.let { uri ->
+        var name by remember(uri) { mutableStateOf("Wish video ${list.size + 1}") }
+        var kind by remember(uri) { mutableStateOf("any") }
+        AlertDialog(
+            onDismissRequest = { picked = null },
+            title = { Text("Add wish video") },
+            text = {
+                Column {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, colors = kFieldColors())
+                    Spacer(Modifier.height(10.dp))
+                    ChipRow(kinds, kind) { kind = it }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    picked = null; busy = true
+                    scope.launch {
+                        runCatching { withContext(Dispatchers.IO) { com.prabhu.kaalam.wish.WishVideos.import(ctx, uri, name.ifBlank { "Wish video" }, kind) } }
+                            .onFailure { Toast.makeText(ctx, "Couldn't use that video: ${it.message}", Toast.LENGTH_LONG).show() }
+                        list = com.prabhu.kaalam.wish.WishVideos.list(ctx); busy = false
+                    }
+                }) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = { picked = null }) { Text("Cancel") } },
+        )
+    }
+    editing?.let { v ->
+        var name by remember(v.id) { mutableStateOf(v.name) }
+        var kind by remember(v.id) { mutableStateOf(v.kind) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Wish video") },
+            text = {
+                Column {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, colors = kFieldColors())
+                    Spacer(Modifier.height(10.dp))
+                    ChipRow(kinds, kind) { kind = it }
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(onClick = {
+                        com.prabhu.kaalam.wish.WishVideos.delete(v); list = com.prabhu.kaalam.wish.WishVideos.list(ctx); editing = null
+                    }) { Text("Delete this video", color = K.Red) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    com.prabhu.kaalam.wish.WishVideos.update(v, name.ifBlank { v.name }, kind); list = com.prabhu.kaalam.wish.WishVideos.list(ctx); editing = null
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
         )
     }
 }

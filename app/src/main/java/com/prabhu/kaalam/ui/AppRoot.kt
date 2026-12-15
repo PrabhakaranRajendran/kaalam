@@ -72,6 +72,7 @@ sealed interface Route {
     data object Characters : Route
     data object Groups : Route
     data object Snapshots : Route
+    data object WishVideos : Route
 }
 
 class Nav {
@@ -145,6 +146,7 @@ private fun MainScaffold(activity: MainActivity) {
                 Route.Characters -> CharactersScreen(nav)
                 Route.Groups -> GroupsScreen(nav, data)
                 Route.Snapshots -> SnapshotsScreen(nav)
+                Route.WishVideos -> WishVideosScreen(nav)
             }
         }
     }
